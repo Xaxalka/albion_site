@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\WeaponSkillController as AdminWeaponSkillControll
 use App\Http\Controllers\Api\MediaController as ApiMediaController;
 use App\Http\Controllers\ArmorController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BuildController;
 use App\Http\Controllers\MobController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SkillMediaController;
@@ -55,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/weapons/{slug}', [WeaponController::class, 'show'])->name('weapons.show');
     Route::get('/armor', [ArmorController::class, 'index'])->name('armor.index');
     Route::get('/armor/{slug}', [ArmorController::class, 'show'])->name('armor.show');
+    Route::resource('builds', BuildController::class)->whereNumber('build');
     Route::get('/media/{media}', [SkillMediaController::class, 'show'])->middleware('signed')->name('media.show');
 });
 

@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 
 class MobController extends Controller
 {
+    private const PER_PAGE = 24;
+
     public function index(Request $request)
     {
         $tier = $request->filled('tier') ? $request->integer('tier') : null;
@@ -15,52 +17,36 @@ class MobController extends Controller
         $attackType = $request->string('attack_type')->toString();
         $dangerState = $request->string('danger_state')->toString();
 
-        $filters = [
-            'tier' => $tier ?: 'all',
-            'faction' => $faction !== '' ? $faction : 'all',
-            'attack_type' => $attackType !== '' ? $attackType : 'all',
-            'danger_state' => $dangerState !== '' ? $dangerState : 'all',
-        ];
+        $mobs = Mob::query()
+            ->when($tier !== null, fn ($query) => $query->where('tier', $tier))
+            ->when($faction !== '', fn ($query) => $query->where('faction', $faction))
+            ->when($attackType !== '', fn ($query) => $query->where('attack_type', $attackType))
+            ->when($dangerState !== '', fn ($query) => $query->where('danger_state', $dangerState))
+            ->withCount(['spells', 'lootEntries'])
+            ->orderBy('tier')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
-        $cacheKey = 'mobs.index:'.http_build_query($filters);
+        if ($mobs->currentPage() > $mobs->lastPage()) {
+            return redirect()->to($mobs->url($mobs->lastPage()));
+        }
 
-        $data = CatalogCache::remember($cacheKey, 10, function () use ($tier, $faction, $attackType, $dangerState) {
-            $query = Mob::query();
+        $options = CatalogCache::remember('mobs.filters', 10, fn () => [
+            'tiers' => $this->filterOptions('tier'),
+            'factions' => $this->filterOptions('faction'),
+            'attackTypes' => $this->filterOptions('attack_type'),
+            'dangerStates' => $this->filterOptions('danger_state'),
+        ]);
 
-            if ($tier !== null) {
-                $query->where('tier', $tier);
-            }
-
-            if ($faction !== '') {
-                $query->where('faction', $faction);
-            }
-
-            if ($attackType !== '') {
-                $query->where('attack_type', $attackType);
-            }
-
-            if ($dangerState !== '') {
-                $query->where('danger_state', $dangerState);
-            }
-
-            return [
-                'mobs' => $query
-                    ->withCount(['spells', 'lootEntries'])
-                    ->orderBy('tier')
-                    ->orderBy('name')
-                    ->get(),
-                'tiers' => Mob::query()->whereNotNull('tier')->distinct()->orderBy('tier')->pluck('tier'),
-                'factions' => Mob::query()->whereNotNull('faction')->where('faction', '!=', '')->distinct()->orderBy('faction')->pluck('faction'),
-                'attackTypes' => Mob::query()->whereNotNull('attack_type')->where('attack_type', '!=', '')->distinct()->orderBy('attack_type')->pluck('attack_type'),
-                'dangerStates' => Mob::query()->whereNotNull('danger_state')->where('danger_state', '!=', '')->distinct()->orderBy('danger_state')->pluck('danger_state'),
-                'selectedTier' => $tier,
-                'selectedFaction' => $faction,
-                'selectedAttackType' => $attackType,
-                'selectedDangerState' => $dangerState,
-            ];
-        });
-
-        return view('mobs.index', $data);
+        return view('mobs.index', $options + [
+            'mobs' => $mobs,
+            'selectedTier' => $tier,
+            'selectedFaction' => $faction,
+            'selectedAttackType' => $attackType,
+            'selectedDangerState' => $dangerState,
+        ]);
     }
 
     public function show(string $slug)
@@ -70,5 +56,10 @@ class MobController extends Controller
         });
 
         return view('mobs.show', compact('mob'));
+    }
+
+    private function filterOptions(string $column)
+    {
+        return Mob::query()->whereNotNull($column)->where($column, '!=', '')->distinct()->orderBy($column)->pluck($column);
     }
 }
