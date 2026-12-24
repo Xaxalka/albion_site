@@ -37,9 +37,13 @@ class BuildController extends Controller
         return view('builds.show', ['build' => $build->load(self::RELATIONS)]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return $this->form(new Build);
+        // A link may bring a ready set; the form only selects options that exist
+        return $this->form(new Build(array_map('intval', array_filter(
+            $request->only(['weapon_id', 'head_id', 'chest_id', 'feet_id']),
+            'is_numeric',
+        ))));
     }
 
     public function store(Request $request): RedirectResponse

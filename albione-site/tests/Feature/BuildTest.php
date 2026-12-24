@@ -66,3 +66,15 @@ test('a build survives deletion of its weapon', function () {
     $this->get('/builds/'.Build::value('id'))->assertOk();
     $this->get('/builds')->assertOk();
 });
+
+test('the set of the day opens the form with its items selected', function () {
+    $this->actingAs($this->author)->get('/wiki')->assertOk()->assertSee('Set of the day');
+    $id = $this->payload['weapon_id'];
+
+    $this->get("/builds/create?weapon_id={$id}&name=ignored")->assertOk()
+        ->assertSee("<option value=\"{$id}\" selected", false)
+        ->assertDontSee('ignored');
+
+    $this->post('/builds', $this->payload);
+    $this->get('/wiki')->assertSee('Build of the day: Solo Claymore');
+});
