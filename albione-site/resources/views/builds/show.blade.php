@@ -14,10 +14,26 @@
     @endforeach
 </div>
 
+<x-skill-bar :chosen="$chosen" />
+
 @if($build->description)
 <section class="stack">
     <h2>{{ __('ui.builds.how_to_play') }}</h2>
     <p class="prose">{{ $build->description }}</p>
+</section>
+@endif
+
+@if($chosen)
+<section>
+    <h2>{{ __('ui.builds.skills') }}</h2>
+    @foreach($chosen as $slot => $skills)
+        <section class="skill-group">
+            <h3>{{ $build->{$slot}->display_name }}</h3>
+            <div>
+                @foreach($skills as $group => $skill)<x-skill :skill="$skill" :badge="\App\Services\BuildSkills::GROUPS[$slot][$group]" />@endforeach
+            </div>
+        </section>
+    @endforeach
 </section>
 @endif
 

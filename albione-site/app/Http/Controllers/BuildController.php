@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\ArmorItem;
 use App\Models\Build;
 use App\Models\Weapon;
+use App\Services\BuildSkills;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,7 +22,7 @@ class BuildController extends Controller
         $party = in_array($request->query('party'), Build::PARTIES, true) ? $request->query('party') : null;
         $mine = $request->boolean('mine');
 
-        $builds = Build::with(self::RELATIONS)
+        $builds = Build::with([...self::RELATIONS, ...BuildSkills::RELATIONS])
             ->when($mode, fn ($query) => $query->where('mode', $mode))
             ->when($party, fn ($query) => $query->where('party', $party))
             ->when($mine, fn ($query) => $query->where('user_id', $request->user()->id))
@@ -34,7 +36,24 @@ class BuildController extends Controller
 
     public function show(Build $build): View
     {
-        return view('builds.show', ['build' => $build->load(self::RELATIONS)]);
+        $build->load([
+            'user', 'weapon.branch.skills.media', 'weapon.weaponSkill.media',
+            'head.armorSkills.media', 'chest.armorSkills.media', 'feet.armorSkills.media',
+        ]);
+
+        return view('builds.show', ['build' => $build, 'chosen' => BuildSkills::chosen($build)]);
+    }
+
+    /**
+     * Skills to choose from once another item is picked in the form.
+     */
+    public function skills(string $slot, int $id): JsonResponse
+    {
+        $item = $slot === 'weapon'
+            ? Weapon::with(['branch.skills', 'weaponSkill'])->findOrFail($id)
+            : ArmorItem::with('armorSkills')->where('slot', $slot)->findOrFail($id);
+
+        return response()->json(BuildSkills::payload($slot, $item));
     }
 
     public function create(Request $request): View
@@ -49,6 +68,7 @@ class BuildController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $build = new Build($this->validated($request));
+        $build->skills = BuildSkills::clean($build, (array) $request->input('skills'));
         $build->user()->associate($request->user())->save();
 
         return redirect()->route('builds.show', $build)->with('status', __('ui.builds.created'));
@@ -65,7 +85,9 @@ class BuildController extends Controller
     {
         abort_unless($build->isEditableBy($request->user()), 403);
 
-        $build->update($this->validated($request));
+        $build->fill($this->validated($request))->unsetRelations();
+        $build->skills = BuildSkills::clean($build, (array) $request->input('skills'));
+        $build->save();
 
         return redirect()->route('builds.show', $build)->with('status', __('ui.builds.updated'));
     }
@@ -81,8 +103,16 @@ class BuildController extends Controller
 
     private function form(Build $build): View
     {
+        // After a validation error the form shows what was picked, not what is stored
+        $picked = (clone $build)->unsetRelations();
+
+        foreach (['weapon_id', 'head_id', 'chest_id', 'feet_id'] as $field) {
+            $picked->{$field} = is_numeric(old($field, $build->{$field})) ? (int) old($field, $build->{$field}) : null;
+        }
+
         return view('builds.form', [
             'build' => $build,
+            'groups' => collect(BuildSkills::GROUPS)->map(fn ($groups, $slot) => BuildSkills::payload($slot, $picked->{$slot}))->all(),
             'weapons' => Weapon::orderBy('name')->get(),
             'armor' => ArmorItem::orderBy('name')->get()->groupBy('slot'),
         ]);
