@@ -68,5 +68,15 @@
 </main>
 
 <footer class="site-footer"><div class="wrap">{{ __('ui.site.footer') }}</div></footer>
+<script>
+    // A second click must not send the same form again
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (event.defaultPrevented || form.method !== 'post') return;
+        if (form.dataset.sent) return event.preventDefault();
+        form.dataset.sent = '1';
+    });
+    window.addEventListener('pageshow', () => document.querySelectorAll('form[data-sent]').forEach((form) => delete form.dataset.sent));
+</script>
 </body>
 </html>

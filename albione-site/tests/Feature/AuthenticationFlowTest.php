@@ -84,3 +84,11 @@ test('invalid credentials are rejected without authentication', function () {
     $response->assertSessionHasErrors(['login']);
     $this->assertGuest();
 });
+
+test('an expired form leads back to the login page', function () {
+    // The CSRF check is skipped in unit tests, so the exception is raised directly
+    Route::post('/expired', fn () => throw new \Illuminate\Session\TokenMismatchException)->middleware('web');
+
+    $this->post('/expired')->assertRedirect(route('login'))->assertSessionHas('status');
+    $this->postJson('/expired')->assertStatus(419);
+});

@@ -93,6 +93,7 @@ return [
         ],
     ],
     'auth' => [
+        'page_expired' => 'The page expired. Please try again.',
         'no_account' => 'No account yet?',
         'password_hint' => 'At least 8 characters.',
         'login_intro' => 'The catalog and builds open after you log in.',
