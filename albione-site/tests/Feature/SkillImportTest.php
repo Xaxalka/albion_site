@@ -54,3 +54,30 @@ test('no text in the data has an unfilled number', function () {
         expect($skill['name_en'].$skill['name_ru'].$skill['description_en'].$skill['description_ru'])->not->toMatch('/[${}\[\]]/', $id);
     }
 });
+
+test('skills show an animated diagram, and an uploaded picture replaces it', function () {
+    $this->artisan('albion:import-skills')->assertSuccessful();
+    $this->actingAs(User::factory()->create())->withSession(['locale' => 'ru']);
+
+    $this->get('/weapons/greataxe')->assertOk()->assertSee('data-scene', false)->assertSee('js/skill-scene.js', false)->assertSee('Клетка 5 м');
+    $before = substr_count($this->get('/weapon-lines/axe')->assertOk()->getContent(), 'data-scene=');
+    expect($before)->toBe(8);
+
+    $this->branch->skills()->where('slot', 'Q')->first()->media()->create(['path' => 'https://example.com/strike.gif', 'disk' => 'url', 'type' => 'gif', 'original_name' => 'strike.gif']);
+    App\Support\CatalogCache::invalidate();
+
+    $page = $this->get('/weapon-lines/axe')->assertOk()->assertSee('https://example.com/strike.gif')->getContent();
+    expect(substr_count($page, 'data-scene='))->toBe($before - 1);
+    $this->get('/weapons/greataxe')->assertOk()->assertSee('https://example.com/strike.gif');
+});
+
+test('every active skill has a diagram with translated effects', function () {
+    app()->setLocale('ru');
+    $skills = json_decode(file_get_contents(database_path('data/skills.json')), true)['skills'];
+
+    foreach (array_filter($skills, fn ($skill) => ! $skill['passive']) as $id => $skill) {
+        $scene = App\Support\SkillScenes::find($id);
+        expect($scene['ev'] ?? [])->not->toBeEmpty($id);
+        expect(implode(' ', App\Support\SkillScenes::effects($scene)))->not->toContain('ui.scene');
+    }
+});

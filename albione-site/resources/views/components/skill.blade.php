@@ -1,4 +1,9 @@
-@props(['skill', 'media' => null, 'open' => false])
+@props(['skill', 'open' => false])
+@php
+    $media = $skill->relationLoaded('media')
+        ? $skill->media->sortBy(fn ($item) => array_search($item->type, ['gif', 'video', 'image'], true))->first()
+        : null;
+@endphp
 <details class="skill" @if($open) open @endif>
     <summary>
         <span class="skill__icon" data-letter="{{ \Illuminate\Support\Str::substr($skill->display_name, 0, 1) }}">@if($skill->icon)<img src="{{ $skill->icon }}" alt="" loading="lazy" onerror="this.hidden = true">@endif</span>
@@ -15,6 +20,8 @@
     <div class="skill__body">
         <p class="prose">{{ $skill->display_description ?: __('ui.weapons.description_missing') }}</p>
         @if($skill->author_notes)<p class="prose muted">{{ __('ui.weapons.author_notes') }}: {{ $skill->author_notes }}</p>@endif
-        @if($media)<div class="skill__media"><x-media :media="$media" :name="$skill->display_name" /></div>@endif
+        @if($media)<div class="skill__media"><x-media :media="$media" :name="$skill->display_name" /></div>
+        @elseif($scene = \App\Support\SkillScenes::find($skill->identifier))<x-skill-scene :scene="$scene" :name="$skill->display_name" />
+        @endif
     </div>
 </details>

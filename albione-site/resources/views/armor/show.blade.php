@@ -27,7 +27,7 @@
         @foreach($item->armorSkills->sortBy('id')->groupBy(fn ($skill) => $skill->is_passive ? 'P' : 'active')->sortKeysDesc() as $group => $skills)
             <x-skill-group :title="__('ui.skills.groups.'.$group)">
                 @foreach($skills as $skill)
-                    <x-skill :skill="$skill" :media="$skill->media->firstWhere('type', 'gif') ?? $skill->media->firstWhere('type', 'image') ?? $skill->media->first()" />
+                    <x-skill :skill="$skill" />
                 @endforeach
             </x-skill-group>
         @endforeach

@@ -5,6 +5,8 @@ Usage:
     git clone --depth 1 https://github.com/ao-data/ao-bin-dumps
     python3 tools/build_skills.py ao-bin-dumps database/data/skills.json
 
+Also writes skill-scenes.json next to it, the data of the animated diagrams.
+
 Reads items.json, spells.json and localization.json. For every tier 4 weapon and
 armor piece it writes the list of its skills, and for every skill the English and
 Russian texts with the numbers filled in. Skills with a number that cannot be
@@ -14,6 +16,8 @@ import json
 import re
 import sys
 from pathlib import Path
+
+from skill_scenes import SceneBuilder
 
 LANGS = {"en": "EN-US", "ru": "RU-RU"}
 UNITS = {"en": {"s": "s", "m": "m"}, "ru": {"s": "с", "m": "м"}}
@@ -243,6 +247,9 @@ def main(source, target):
 
     Path(target).parent.mkdir(parents=True, exist_ok=True)
     Path(target).write_text(json.dumps({"items": items, "skills": skills}, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    builder = SceneBuilder(data.spells)
+    scenes = {name: builder.build(name) for name, skill in skills.items() if not skill["passive"]}
+    Path(target).with_name("skill-scenes.json").write_text(json.dumps(scenes, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
     print(f"{len(items)} items, {len(skills)} skills, {len(problems)} numbers not found")
     return problems
 

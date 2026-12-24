@@ -28,7 +28,7 @@ class WeaponLineController extends Controller
 
         $branch = $line->branch;
         $skills = $branch
-            ? Skill::where('branch_id', $branch->id)->orderBy('sort')->get()->groupBy('slot')
+            ? Skill::with('media')->where('branch_id', $branch->id)->orderBy('sort')->get()->groupBy('slot')
             : collect();
 
         $skillGroups = [

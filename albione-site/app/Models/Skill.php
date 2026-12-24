@@ -33,6 +33,11 @@ class Skill extends Model
         'only_for' => 'array',
     ];
 
+    public function media()
+    {
+        return $this->morphMany(SkillMedia::class, 'skillable');
+    }
+
     public function branch()
     {
         return $this->belongsTo(Branch::class);

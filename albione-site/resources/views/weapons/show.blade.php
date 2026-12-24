@@ -31,7 +31,7 @@
         @foreach($shared as $slot => $skills)
             @if($slot === 'E' && $weaponSkill)
                 <x-skill-group key="E" :title="__('ui.skills.groups.E')">
-                    <x-skill :skill="$weaponSkill" :media="$preferredMedia" open />
+                    <x-skill :skill="$weaponSkill" open />
                 </x-skill-group>
             @elseif($skills->isNotEmpty())
                 <x-skill-group :key="$slot === 'P' ? null : $slot" :title="__('ui.skills.groups.'.$slot)">

@@ -7,6 +7,7 @@
 
 /* Spacing sits on a 4px grid. Colour lives in the item icons and tier marks; the frame stays iron grey. */
 :root {
+    interpolate-size: allow-keywords;
     color-scheme: dark;
     --side: #101010;
     --page: #161616;
@@ -19,6 +20,7 @@
     --muted: #918d85;
     --ember: #f09a4a;
     --bad: #f2867c;
+    --ally: #7fbf9a;
     --ease: 150ms cubic-bezier(.22, 1, .36, 1);
 }
 
@@ -209,6 +211,26 @@ tbody tr:hover { background: var(--card); }
 .skill__title { flex: 1; min-width: 0; display: grid; }
 .skill__stats { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--muted); font-size: 14px; line-height: 20px; }
 .skill__body { display: grid; gap: 12px; padding: 0 8px 20px 64px; }
+@media (prefers-reduced-motion: no-preference) {
+    .skill::details-content { height: 0; opacity: 0; overflow: clip; transition: height 220ms cubic-bezier(.22, 1, .36, 1), opacity 160ms, content-visibility 220ms allow-discrete; }
+    .skill[open]::details-content { height: auto; opacity: 1; }
+    /* A short cross-fade between pages; the sidebar stays put */
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
+    .slot__art img { transition: transform 200ms cubic-bezier(.22, 1, .36, 1); }
+    a.slot:hover .slot__art img, a.slot:focus-visible .slot__art img { transform: scale(1.06); }
+    .side__body.is-open { animation: menu 200ms cubic-bezier(.22, 1, .36, 1); }
+}
+@keyframes menu { from { opacity: 0; transform: translateY(-8px); } }
+.scene { margin: 0; display: grid; gap: 8px; max-width: 520px; }
+.scene__stage { position: relative; display: block; width: 100%; min-height: 0; padding: 0; background: #121212; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.scene__stage:hover { background: #121212; }
+.scene__stage canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.scene__play { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; display: none; place-items: center; border-radius: 8px; background: var(--raised); color: var(--text); }
+.scene.is-paused .scene__play { display: grid; }
+.scene figcaption { display: grid; color: var(--muted); font-size: 14px; line-height: 20px; }
+.scene__effects { color: var(--second); }
+.scene__effects::first-letter { text-transform: uppercase; }
 .skill__media { width: min(360px, 32vw); }
 .skill__media img, .skill__media video, .skill__media iframe { display: block; width: 100%; border: 0; border-radius: 8px; background: var(--card); }
 .skill__media img { max-height: 260px; object-fit: contain; }

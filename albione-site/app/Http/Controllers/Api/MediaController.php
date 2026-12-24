@@ -13,7 +13,7 @@ class MediaController extends Controller
     private const MODEL_MAP = [
         'weapon-skill' => \App\Models\WeaponSkill::class,
         'armor-skill' => \App\Models\ArmorSkill::class,
-        'line-skill' => \App\Models\LineSkill::class,
+        'line-skill' => \App\Models\Skill::class,
     ];
 
     private const FILE_RULES = [

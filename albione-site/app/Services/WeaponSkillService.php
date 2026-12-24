@@ -9,7 +9,7 @@ class WeaponSkillService
 {
     public function getBranchSkillsForWeapon(int $weaponId): array
     {
-        $weapon = Weapon::with('branch.skills')->findOrFail($weaponId);
+        $weapon = Weapon::with('branch.skills.media')->findOrFail($weaponId);
         $skills = ($weapon->branch?->skills ?? collect())
             ->filter(fn ($skill) => ! $skill->only_for || in_array($weapon->gameIdentifier(), $skill->only_for, true));
 
