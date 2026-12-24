@@ -8,6 +8,7 @@ import re
 
 HARM, HELP = "harm", "help"
 LONGEST = 4
+WIDEST = 20  # larger circles are searches for marked targets, not visible areas
 WALK = 5.5  # metres per second, normal running speed
 
 
@@ -236,14 +237,14 @@ class SceneBuilder:
 
     def circle(self, node, start, center):
         radius = num(node.get("@effectarearadius"))
-        if radius:
+        if 0 < radius <= WIDEST:
             at = "caster" if node.get("@target") == "self" else center
             self.add({"t": "area", "at": at, "s": tidy(start), "d": 0.45, "w": side(node.get("@target")), "sh": {"k": "circle", "r": [[0, radius]]}})
 
     def burst(self, name, start, node):
         for key in ("directattributechange", "applyspell", "stun", "silence"):
             for effect in as_list((self.spells.get(name) or {}).get(key)):
-                if effect.get("@effectarearadius") and not conditional(effect):
+                if 0 < num(effect.get("@effectarearadius")) <= WIDEST and not conditional(effect):
                     self.events.append({"t": "burst", "r": num(effect["@effectarearadius"]), "w": self.area_side(node)})
                     return
 
