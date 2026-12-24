@@ -55,7 +55,7 @@ test('no text in the data has an unfilled number', function () {
     }
 });
 
-test('skills show an animated diagram, and an uploaded picture replaces it', function () {
+test('skills show an animated diagram, and an uploaded picture is added to it', function () {
     $this->artisan('albion:import-skills')->assertSuccessful();
     $this->actingAs(User::factory()->create())->withSession(['locale' => 'ru']);
 
@@ -67,7 +67,7 @@ test('skills show an animated diagram, and an uploaded picture replaces it', fun
     App\Support\CatalogCache::invalidate();
 
     $page = $this->get('/weapon-lines/axe')->assertOk()->assertSee('https://example.com/strike.gif')->getContent();
-    expect(substr_count($page, 'data-scene='))->toBe($before - 1);
+    expect(substr_count($page, 'data-scene='))->toBe($before);
     $this->get('/weapons/greataxe')->assertOk()->assertSee('https://example.com/strike.gif');
 });
 

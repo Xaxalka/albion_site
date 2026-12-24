@@ -210,7 +210,7 @@ tbody tr:hover { background: var(--card); }
 .skill__icon:has(img:not([hidden]))::after { content: none; }
 .skill__title { flex: 1; min-width: 0; display: grid; }
 .skill__stats { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--muted); font-size: 14px; line-height: 20px; }
-.skill__body { display: grid; gap: 12px; padding: 0 8px 20px 64px; }
+.skill__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 8px 20px 64px; }
 @media (prefers-reduced-motion: no-preference) {
     .skill::details-content { height: 0; opacity: 0; overflow: clip; transition: height 220ms cubic-bezier(.22, 1, .36, 1), opacity 160ms, content-visibility 220ms allow-discrete; }
     .skill[open]::details-content { height: auto; opacity: 1; }
@@ -226,7 +226,9 @@ tbody tr:hover { background: var(--card); }
 .scene__stage { position: relative; display: block; width: 100%; min-height: 0; padding: 0; background: #121212; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
 .scene__stage:hover { background: #121212; }
 .scene__stage canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
-.scene__gif { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; background: #121212; }
+.scene.has-gif { max-width: 880px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.scene.has-gif figcaption { grid-column: 1 / -1; }
+.scene__gif { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 8px; background: #121212; }
 .scene__play { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; display: none; place-items: center; border-radius: 8px; background: var(--raised); color: var(--text); }
 .scene.is-paused .scene__play { display: grid; }
 .scene figcaption { display: grid; color: var(--muted); font-size: 14px; line-height: 20px; }
@@ -275,6 +277,7 @@ tbody tr:hover { background: var(--card); }
     .filter__name { flex-basis: 100%; }
     .hide-small { display: none; }
     .skill__body { padding-left: 0; }
+    .scene.has-gif { grid-template-columns: minmax(0, 1fr); }
     .skill__media { width: 100%; }
     .activity { grid-template-columns: minmax(0, 1fr); }
     .item-head { gap: 16px; }
