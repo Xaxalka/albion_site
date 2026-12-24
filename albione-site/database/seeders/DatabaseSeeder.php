@@ -11,6 +11,7 @@ use Database\Seeders\BranchSkillPlaceholderSeeder;
 use Database\Seeders\WeaponSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
@@ -34,6 +35,7 @@ class DatabaseSeeder extends Seeder
             $this->call(ActivitySeeder::class);
         }
 
+        Artisan::call('albion:import-skills', ['--if-empty' => true]);
         $this->call(BranchSkillPlaceholderSeeder::class);
     }
 

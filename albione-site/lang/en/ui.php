@@ -38,6 +38,8 @@ return [
         'back_to_armor' => 'Back to armor',
     ],
     'mobs' => [
+        'chance_average' => '×:count on average',
+        'chance_tiny' => 'under 0.01%',
         'name' => 'Name',
         'health' => 'Health',
         'danger_state' => 'Danger',
@@ -244,6 +246,15 @@ return [
         'previous' => 'Back',
         'next' => 'Next',
         'label' => 'Pages',
+    ],
+    'units' => ['s' => 's', 'm' => 'm'],
+    'skills' => [
+        'groups' => ['Q' => 'First skill', 'W' => 'Second skill', 'E' => 'Unique weapon skill', 'P' => 'Passive skills', 'active' => 'Active skills'],
+        'hint' => 'You pick one skill from each group. Damage and healing are base values: in the game they depend on item power',
+        'cooldown' => 'Cooldown',
+        'energy' => 'Energy',
+        'cast_time' => 'Cast time',
+        'range' => 'Range',
     ],
     'search' => [
         'label' => 'Search the catalog',

@@ -54,6 +54,8 @@ class WeaponLineController extends Controller
             ],
             'slug' => ['nullable', 'string', 'max:255', 'unique:weapon_lines,slug'],
             'description' => ['nullable', 'string'],
+            'name_ru' => ['nullable', 'string', 'max:255'],
+            'description_ru' => ['nullable', 'string'],
         ]);
 
         $validated['slug'] = $validated['slug'] ?: Str::slug($validated['name']);
@@ -92,6 +94,8 @@ class WeaponLineController extends Controller
             ],
             'slug' => ['nullable', 'string', 'max:255', 'unique:weapon_lines,slug,' . $line->id],
             'description' => ['nullable', 'string'],
+            'name_ru' => ['nullable', 'string', 'max:255'],
+            'description_ru' => ['nullable', 'string'],
         ]);
 
         $validated['slug'] = $validated['slug'] ?: Str::slug($validated['name']);

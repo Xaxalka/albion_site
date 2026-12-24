@@ -12,7 +12,7 @@ class BranchSkillPlaceholderSeeder extends Seeder
     {
         $slots = ['Q', 'W', 'E'];
 
-        Branch::query()->each(function (Branch $branch) use ($slots) {
+        Branch::query()->whereDoesntHave('skills', fn ($query) => $query->whereNotNull('identifier'))->each(function (Branch $branch) use ($slots) {
             foreach ($slots as $slot) {
                 Skill::firstOrCreate(
                     [

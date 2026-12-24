@@ -2,14 +2,23 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasGameText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Skill extends Model
 {
-    use HasFactory;
+    use HasFactory, HasGameText;
 
     protected $fillable = [
+        'identifier',
+        'name_ru',
+        'description_ru',
+        'cooldown',
+        'energy',
+        'cast_time',
+        'range',
+        'only_for',
         'branch_id',
         'slot',
         'name',
@@ -21,6 +30,7 @@ class Skill extends Model
 
     protected $casts = [
         'is_placeholder' => 'boolean',
+        'only_for' => 'array',
     ];
 
     public function branch()

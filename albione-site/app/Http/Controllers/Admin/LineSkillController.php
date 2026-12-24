@@ -28,9 +28,11 @@ class LineSkillController extends Controller
         ]);
 
         $validated = $request->validate([
-            'slot' => ['required', 'in:Q,W,E'],
+            'slot' => ['required', 'in:Q,W,E,P'],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'name_ru' => ['nullable', 'string', 'max:255'],
+            'description_ru' => ['nullable', 'string'],
             'icon' => ['nullable', 'string', 'max:255'],
             'sort' => ['nullable', 'integer'],
         ]);
@@ -54,9 +56,11 @@ class LineSkillController extends Controller
         $skill = Skill::findOrFail($id);
 
         $validated = $request->validate([
-            'slot' => ['required', 'in:Q,W,E'],
+            'slot' => ['required', 'in:Q,W,E,P'],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'name_ru' => ['nullable', 'string', 'max:255'],
+            'description_ru' => ['nullable', 'string'],
             'icon' => ['nullable', 'string', 'max:255'],
             'sort' => ['nullable', 'integer'],
         ]);

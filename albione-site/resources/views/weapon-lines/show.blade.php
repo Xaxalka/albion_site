@@ -20,13 +20,14 @@
     @if($skills->flatten()->isEmpty())
         <p class="muted">{{ __('ui.weapons.no_skills') }}</p>
     @else
-        <div>
-            @foreach($skills as $slot => $group)
-                @foreach($group as $skill)
-                    <x-skill :key="$slot" :name="$skill->name" :description="$skill->description" :icon="$skill->icon" />
-                @endforeach
-            @endforeach
-        </div>
+        <p class="muted">{{ __('ui.skills.hint') }}</p>
+        @foreach($skills as $slot => $group)
+            @if($group->isNotEmpty())
+                <x-skill-group :key="$slot === 'P' ? null : $slot" :title="__('ui.skills.groups.'.$slot)">
+                    @foreach($group as $skill)<x-skill :skill="$skill" />@endforeach
+                </x-skill-group>
+            @endif
+        @endforeach
     @endif
 </section>
 @endsection

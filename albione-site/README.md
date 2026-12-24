@@ -31,6 +31,18 @@
 
 Тесты: `php artisan test`.
 
+## Навыки
+
+Навыки оружия и брони хранятся в `database/data/skills.json`. `php artisan db:seed` загружает их при первой установке, а `php artisan albion:import-skills` обновляет в любой момент. Навыки, добавленные вручную через админку, команда не трогает; правки навыков из игры она заменит данными файла.
+
+После обновления игры файл собирается заново из [ao-bin-dumps](https://github.com/ao-data/ao-bin-dumps):
+
+```bash
+python3 tools/build_skills.py <папка ao-bin-dumps> database/data/skills.json
+```
+
+Урон и лечение в файле базовые: в игре они растут с силой предмета.
+
 ## Администраторы
 
 Администратор — пользователь с `is_admin = true`. Локально сид создаёт тестовые учётные записи, например `admin@example.com` / `admin`. Они видны всем в репозитории, поэтому при `APP_ENV=production` сид их не создаёт, а берёт администратора из `ADMIN_EMAIL` и `ADMIN_PASSWORD` в `.env`.

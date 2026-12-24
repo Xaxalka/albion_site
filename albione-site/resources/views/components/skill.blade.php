@@ -1,14 +1,20 @@
-@props(['name', 'key' => null, 'description' => null, 'icon' => null, 'media' => null, 'notes' => null])
-<article class="skill">
-    <span class="skill__key">{{ $key }}</span>
-    <div>
-        <h3>{{ $name }}</h3>
-        <p class="prose muted">{{ $description ?: __('ui.weapons.description_missing') }}</p>
-        @if($notes)<p class="prose">{{ __('ui.weapons.author_notes') }}: {{ $notes }}</p>@endif
+@props(['skill', 'media' => null, 'open' => false])
+<details class="skill" @if($open) open @endif>
+    <summary>
+        <span class="skill__icon" data-letter="{{ \Illuminate\Support\Str::substr($skill->display_name, 0, 1) }}">@if($skill->icon)<img src="{{ $skill->icon }}" alt="" loading="lazy" onerror="this.hidden = true">@endif</span>
+        <span class="skill__title">
+            <strong>{{ $skill->display_name }}</strong>
+            @if($stats = $skill->castingStats())
+                <span class="skill__stats">
+                    @foreach($stats as $key => $value)<span>{{ __('ui.skills.'.$key) }} {{ $value }}</span>@endforeach
+                </span>
+            @endif
+        </span>
+        <x-icon name="chevron" />
+    </summary>
+    <div class="skill__body">
+        <p class="prose">{{ $skill->display_description ?: __('ui.weapons.description_missing') }}</p>
+        @if($skill->author_notes)<p class="prose muted">{{ __('ui.weapons.author_notes') }}: {{ $skill->author_notes }}</p>@endif
+        @if($media)<div class="skill__media"><x-media :media="$media" :name="$skill->display_name" /></div>@endif
     </div>
-    @if($media)
-        <div class="skill__media"><x-media :media="$media" :name="$name" /></div>
-    @elseif($icon)
-        <div class="skill__media"><img src="{{ $icon }}" alt="" loading="lazy" onerror="this.hidden = true"></div>
-    @endif
-</article>
+</details>

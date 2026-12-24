@@ -23,12 +23,14 @@
     @if($item->armorSkills->isEmpty())
         <p class="muted">{{ __('ui.weapons.no_skills') }}</p>
     @else
-        <div>
-            @foreach($item->armorSkills->sortBy('id')->values() as $skill)
-                @php($media = $skill->media->firstWhere('type', 'gif') ?? $skill->media->firstWhere('type', 'image') ?? $skill->media->first())
-                <x-skill :key="$loop->iteration" :name="$skill->name" :description="$skill->description" :notes="$skill->author_notes" :media="$media" />
-            @endforeach
-        </div>
+        <p class="muted">{{ __('ui.skills.hint') }}</p>
+        @foreach($item->armorSkills->sortBy('id')->groupBy(fn ($skill) => $skill->is_passive ? 'P' : 'active')->sortKeysDesc() as $group => $skills)
+            <x-skill-group :title="__('ui.skills.groups.'.$group)">
+                @foreach($skills as $skill)
+                    <x-skill :skill="$skill" :media="$skill->media->firstWhere('type', 'gif') ?? $skill->media->firstWhere('type', 'image') ?? $skill->media->first()" />
+                @endforeach
+            </x-skill-group>
+        @endforeach
     @endif
 </section>
 @endsection

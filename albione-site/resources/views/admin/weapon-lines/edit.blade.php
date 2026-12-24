@@ -12,8 +12,8 @@
             <li>
                 <span class="skill__key">{{ $skill->slot }}</span>
                 <div class="rows__main">
-                    <strong>{{ $skill->is_placeholder && $skill->name === 'None' ? 'Не заполнен' : $skill->name }}</strong>
-                    <p class="muted">{{ \Illuminate\Support\Str::limit($skill->description, 160) }}</p>
+                    <strong>{{ $skill->is_placeholder && $skill->name === 'None' ? 'Не заполнен' : $skill->display_name }}</strong>
+                    <p class="muted">{{ \Illuminate\Support\Str::limit($skill->display_description, 160) }}</p>
                 </div>
                 <a href="{{ route('admin.line-skills.edit', $skill->id) }}">Изменить<span class="visually-hidden"> {{ $skill->name }}</span></a>
             </li>

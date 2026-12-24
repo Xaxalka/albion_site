@@ -1,0 +1,56 @@
+<?php
+
+use App\Models\ArmorItem;
+use App\Models\Branch;
+use App\Models\User;
+use App\Models\Weapon;
+use App\Models\WeaponLine;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $line = WeaponLine::create(['name' => 'Axe', 'slug' => 'axe']);
+    $branch = Branch::create(['key' => 'axe', 'name' => 'Axe']);
+    $icon = fn (string $id) => "https://render.albiononline.com/v1/item/{$id}@0.png";
+    $this->axe = Weapon::create(['weapon_line_id' => $line->id, 'branch_id' => $branch->id, 'name' => 'Greataxe', 'slug' => 'greataxe', 'icon' => $icon('T4_2H_AXE')]);
+    $this->halberd = Weapon::create(['weapon_line_id' => $line->id, 'branch_id' => $branch->id, 'name' => 'Halberd', 'slug' => 'halberd', 'icon' => $icon('T4_2H_HALBERD')]);
+    $this->robe = ArmorItem::create(['name' => 'Scholar Robe', 'slug' => 'robe', 'material' => 'cloth', 'slot' => 'chest', 'icon' => $icon('T4_ARMOR_CLOTH_SET1')]);
+    $branch->skills()->create(['slot' => 'Q', 'name' => 'None', 'is_placeholder' => true]);
+    $this->branch = $branch;
+});
+
+test('weapons and armor get the skills of the game', function () {
+    $this->artisan('albion:import-skills')->assertSuccessful();
+
+    expect($this->branch->skills()->where('slot', 'Q')->count())->toBe(3);
+    expect($this->branch->skills()->where('is_placeholder', true)->exists())->toBeFalse();
+    expect($this->axe->weaponSkill->name)->toBe('Whirlwind');
+    expect($this->halberd->weaponSkill->name)->not->toBe('Whirlwind');
+
+    $this->actingAs(User::factory()->create())->withSession(['locale' => 'ru']);
+    $this->get('/weapons/greataxe')->assertOk()->assertSee('Ураган')->assertSee('Разрывающий удар')->assertSee('Перезарядка 25 с')->assertSee('Глубокие раны');
+    $this->get('/weapon-lines/axe')->assertOk()->assertSee('Адреналин');
+    $this->get('/armor/robe')->assertOk()->assertSee('Ледяной щит')->assertSee('Пассивные навыки');
+});
+
+test('a repeated import changes nothing and keeps handmade skills', function () {
+    $this->robe->armorSkills()->create(['name' => 'My own skill']);
+    $this->axe->weaponSkill()->create(['name' => 'My own E']);
+
+    $this->artisan('albion:import-skills')->assertSuccessful();
+    $counts = [$this->branch->skills()->count(), $this->robe->armorSkills()->count()];
+    $this->artisan('albion:import-skills')->assertSuccessful();
+
+    expect([$this->branch->skills()->count(), $this->robe->armorSkills()->count()])->toBe($counts);
+    expect($this->robe->armorSkills()->where('name', 'My own skill')->exists())->toBeTrue();
+    expect($this->axe->weaponSkill()->sole()->name)->toBe('My own E');
+});
+
+test('no text in the data has an unfilled number', function () {
+    $data = json_decode(file_get_contents(database_path('data/skills.json')), true);
+
+    foreach ($data['skills'] as $id => $skill) {
+        expect($skill['name_en'].$skill['name_ru'].$skill['description_en'].$skill['description_ru'])->not->toMatch('/[${}\[\]]/', $id);
+    }
+});

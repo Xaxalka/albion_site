@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasGameIdentifier;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Weapon extends Model
 {
-    use HasFactory;
+    use HasFactory, HasGameIdentifier;
 
     protected $fillable = [
         'branch_id',

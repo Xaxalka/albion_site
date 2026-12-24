@@ -35,6 +35,7 @@ class WeaponLineController extends Controller
             'Q' => $skills->get('Q', collect()),
             'W' => $skills->get('W', collect()),
             'E' => $skills->get('E', collect()),
+            'P' => $skills->get('P', collect()),
         ];
 
         return view('weapon-lines.show', compact('line', 'skillGroups'));
