@@ -45,6 +45,7 @@
                 @foreach($build->pieces() as $slot => [$item, $url])
                     @if($item)<x-slot-item :name="$item->display_name" :url="$url" :icon="$item->icon ?: $item->image" />@endif
                 @endforeach
+                <x-skill-bar :chosen="\App\Services\BuildSkills::chosen($build)" />
             </div>
         </article>
     @endforeach

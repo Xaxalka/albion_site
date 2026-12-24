@@ -78,3 +78,35 @@ test('the set of the day opens the form with its items selected', function () {
     $this->post('/builds', $this->payload);
     $this->get('/wiki')->assertSee('Build of the day: Solo Claymore');
 });
+
+test('a build keeps the skills that belong to its items', function () {
+    $weapon = Weapon::where('slug', 'claymore')->first();
+    $weapon->update(['author_notes' => 'OpenAlbion identifier: T4_2H_CLAYMORE', 'icon' => null]);
+    $this->artisan('albion:import-skills')->assertSuccessful();
+    $this->actingAs($this->author)->withSession(['locale' => 'ru']);
+
+    $groups = collect($this->getJson("/builds/skills/weapon/{$weapon->id}")->assertOk()->json())->keyBy('name');
+    expect($groups->keys()->all())->toBe(['weapon_q', 'weapon_w', 'weapon_e', 'weapon_p']);
+    $skill = $groups['weapon_q']['skills'][1];
+
+    $this->post('/builds', ['skills' => ['weapon_q' => $skill['value'], 'weapon_w' => 'NOT_A_SKILL', 'head_a' => $skill['value'], 'other' => 'x']] + $this->payload)->assertSessionHasNoErrors();
+    $build = Build::firstOrFail();
+    expect($build->skills)->toBe(['weapon_q' => $skill['value']]);
+
+    // The only E of the weapon is shown without a choice
+    $this->get("/builds/{$build->id}")->assertOk()->assertSee($skill['name'])->assertSee($groups['weapon_e']['skills'][0]['name']);
+    $this->get('/builds')->assertOk()->assertSee($skill['name']);
+    $this->get("/builds/{$build->id}/edit")->assertOk()->assertSee($skill['value']);
+
+    // Another weapon has other skills
+    $other = Weapon::where('weapon_line_id', '!=', $weapon->weapon_line_id)->first();
+    $this->put("/builds/{$build->id}", ['weapon_id' => $other->id, 'skills' => ['weapon_q' => $skill['value']]] + $this->payload)->assertSessionHasNoErrors();
+    expect($build->fresh()->skills)->toBeNull();
+});
+
+test('skills are only listed for an item of the asked slot', function () {
+    $this->actingAs($this->author);
+    $feet = ArmorItem::where('slot', 'feet')->value('id');
+    $this->getJson("/builds/skills/head/{$feet}")->assertNotFound();
+    $this->getJson('/builds/skills/ring/1')->assertNotFound();
+});

@@ -90,3 +90,8 @@ test('the address of a wiki GIF follows from the skill name', function () {
     expect(App\Support\WikiPreview::candidates('Rending Spin')[1])->toEndWith('/Rending_Swing.gif');
     expect(App\Support\WikiPreview::candidates('Well Of Life')[1])->toEndWith('/Well_of_Life.gif');
 });
+
+test('a share of energy is shown as a percentage', function () {
+    expect((new App\Models\Skill(['energy' => 0.06]))->castingStats())->toBe(['energy' => '6%']);
+    expect((new App\Models\Skill(['energy' => 1.6]))->castingStats())->toBe(['energy' => '1.6']);
+});

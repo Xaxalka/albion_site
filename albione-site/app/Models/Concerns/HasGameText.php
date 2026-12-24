@@ -29,6 +29,13 @@ trait HasGameText
         foreach (['cooldown' => 's', 'energy' => null, 'cast_time' => 's', 'range' => 'm'] as $field => $unit) {
             $value = (float) $this->{$field};
 
+            // Some skills cost a share of all energy, stored as 0.06 for 6%
+            if ($field === 'energy' && $value > 0 && $value < 1) {
+                $stats[$field] = round($value * 100, 1).'%';
+
+                continue;
+            }
+
             if ($value > 0) {
                 $number = rtrim(rtrim(number_format($value, 2, app()->getLocale() === 'ru' ? ',' : '.', ''), '0'), ',.');
                 $stats[$field] = $unit ? $number.' '.__('ui.units.'.$unit) : $number;

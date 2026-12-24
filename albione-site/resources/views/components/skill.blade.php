@@ -1,4 +1,4 @@
-@props(['skill', 'open' => false])
+@props(['skill', 'open' => false, 'badge' => null])
 @php
     $media = $skill->relationLoaded('media')
         ? $skill->media->sortBy(fn ($item) => array_search($item->type, ['gif', 'video', 'image'], true))->first()
@@ -15,6 +15,7 @@
                 </span>
             @endif
         </span>
+        @if($badge)<span class="skill__key">{{ $badge }}</span>@endif
         <x-icon name="chevron" />
     </summary>
     <div class="skill__body">

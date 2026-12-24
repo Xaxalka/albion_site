@@ -209,6 +209,13 @@ return [
         ],
     ],
     'builds' => [
+        'skills' => 'Skills',
+        'skill_groups' => ['q' => 'First skill', 'w' => 'Second skill', 'e' => 'Unique skill', 'a' => 'Active skill', 'p' => 'Passive skill'],
+        'skill_any' => 'Not chosen',
+        'skill_pick_item' => 'Choose an item to see its skills.',
+        'skill_none' => 'This item has no skills.',
+        'skill_loading' => 'Loading skills…',
+        'skill_error' => 'The skills did not load. Choose the item again.',
         'empty' => 'No builds yet. Create the first one.',
         'empty_filter' => 'No builds match these filters',
         'how_to_play' => 'How to play',

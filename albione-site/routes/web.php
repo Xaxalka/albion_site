@@ -60,6 +60,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/weapons/{slug}', [WeaponController::class, 'show'])->name('weapons.show');
     Route::get('/armor', [ArmorController::class, 'index'])->name('armor.index');
     Route::get('/armor/{slug}', [ArmorController::class, 'show'])->name('armor.show');
+    Route::get('/builds/skills/{slot}/{id}', [BuildController::class, 'skills'])->whereIn('slot', ['weapon', 'head', 'chest', 'feet'])->whereNumber('id')->name('builds.skills');
     Route::resource('builds', BuildController::class)->whereNumber('build');
     Route::get('/media/{media}', [SkillMediaController::class, 'show'])->middleware('signed')->name('media.show');
 });

@@ -11,7 +11,9 @@ class Build extends Model
 
     public const PARTIES = ['solo', 'group'];
 
-    protected $fillable = ['name', 'description', 'mode', 'party', 'weapon_id', 'head_id', 'chest_id', 'feet_id'];
+    protected $fillable = ['name', 'description', 'mode', 'party', 'weapon_id', 'head_id', 'chest_id', 'feet_id', 'skills'];
+
+    protected $casts = ['skills' => 'array'];
 
     public function user(): BelongsTo
     {
