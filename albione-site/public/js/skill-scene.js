@@ -377,6 +377,35 @@
         }
     }
 
+    function findGif(root, button, addresses) {
+        const say = (state) => root.querySelectorAll('[data-gif-state]').forEach((line) => { line.hidden = line.dataset.gifState !== state; });
+        const attempt = (index) => {
+            if (index >= addresses.length) return say('missing');
+            const gif = new Image();
+            let shown = false;
+            // The size is known long before a heavy GIF has arrived, so it can play while it loads
+            const show = () => {
+                if (shown || !gif.naturalWidth) return;
+                shown = true;
+                clearInterval(wait);
+                button.before(gif);
+                root.classList.add('has-gif');
+                say('found');
+            };
+            const wait = setInterval(show, 150);
+            gif.className = 'scene__gif';
+            gif.alt = root.dataset.name;
+            gif.onload = show;
+            gif.onerror = () => {
+                clearInterval(wait);
+                if (!shown) attempt(index + 1);
+            };
+            gif.src = addresses[index];
+        };
+        say('loading');
+        attempt(0);
+    }
+
     function mount(root) {
         const button = root.querySelector('button');
         const canvas = root.querySelector('canvas');
@@ -421,18 +450,8 @@
         button.addEventListener('click', () => { playing = !playing; update(); });
         new ResizeObserver(() => { if (!playing) paint(); }).observe(canvas);
 
-        // The wiki has a GIF for some skills: show it next to the diagram once it has loaded
-        if (root.dataset.gif && !calm.matches) {
-            const gif = new Image();
-            gif.className = 'scene__gif';
-            gif.alt = root.dataset.name;
-            gif.onload = () => {
-                button.before(gif);
-                root.classList.add('has-gif');
-                root.querySelector('.scene__source').hidden = false;
-            };
-            gif.src = root.dataset.gif;
-        }
+        // The wiki has a GIF for some skills: show it next to the diagram
+        if (root.dataset.gifs && !calm.matches) findGif(root, button, JSON.parse(root.dataset.gifs));
 
         return (now) => { visible = now; update(); };
     }
