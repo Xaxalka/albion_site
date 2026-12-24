@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ArmorItem;
 use App\Models\Build;
+use App\Models\Mob;
+use App\Models\Weapon;
+use App\Models\WeaponLine;
 use App\Support\CatalogCache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -15,112 +19,41 @@ class WikiController extends Controller
 
         $data = CatalogCache::remember("wiki.index:{$locale}", 30, function () use ($locale) {
             $isRu = $locale === 'ru';
-            $mobs = [
-                [
-                    'name' => 'Morgana Knight',
-                    'tier_range' => 'T6 – T8',
-                    'skills' => ['Shield Bash', 'War Banner', 'Fiery Charge'],
-                    'image' => 'https://render.albiononline.com/v1/item/Morgana_Knight.png',
-                    'description' => $isRu
-                        ? 'Элитный рыцарь Моргана, владеющий контролем толпы и усилениями группы.'
-                        : 'An elite Morgana knight with crowd control and group buffs.',
-                ],
-                [
-                    'name' => 'Undead Archer',
-                    'tier_range' => 'T4 – T7',
-                    'skills' => ['Piercing Shot', 'Deathly Arrows', 'Shadow Slip'],
-                    'image' => 'https://render.albiononline.com/v1/item/Undead_Sniper.png',
-                    'description' => $isRu
-                        ? 'Дальний боец, накладывающий кровотечение и дебаффы брони.'
-                        : 'A ranged fighter applying bleed and armor debuffs.',
-                ],
-                [
-                    'name' => 'Avalonian Construct',
-                    'tier_range' => 'T7 – T8',
-                    'skills' => ['Crushing Leap', 'Light Beam', 'Sanctuary'],
-                    'image' => 'https://render.albiononline.com/v1/item/Avalonian_Winged_Guardian.png',
-                    'description' => $isRu
-                        ? 'Массивный голем с сильными АоЕ атаками и защитным куполом.'
-                        : 'A massive golem with strong AoE attacks and a defensive dome.',
-                ],
-                [
-                    'name' => 'Keeper Bear',
-                    'tier_range' => 'T4 – T8',
-                    'skills' => ['Ground Slam', 'Feral Roar', 'Thick Hide'],
-                    'image' => 'https://render.albiononline.com/v1/item/Keepers_Bear.png',
-                    'description' => $isRu
-                        ? 'Танк-существо Хранителей, отлично выдерживает урон и оглушает цели.'
-                        : 'A tanky Keeper creature that soaks damage and stuns targets.',
-                ],
-            ];
+            $mobs = Mob::with('spells')
+                ->orderByDesc('fame')
+                ->orderBy('name')
+                ->limit(6)
+                ->get()
+                ->map(fn (Mob $mob) => [
+                    'name' => $mob->display_name,
+                    'meta' => collect([$mob->tier ? "T{$mob->tier}" : null, Str::headline(strtolower((string) $mob->faction))])->filter()->implode(' · '),
+                    'fame' => $mob->fame,
+                    'skills' => $mob->spells->where('unique_name', '!=', 'MOB_SPEAK')->map->display_name->unique()->take(4)->values(),
+                    'url' => route('mobs.show', $mob->slug),
+                ]);
 
-            $weaponBranches = [
-                [
-                    'name' => 'Warrior Weapons',
-                    'icon' => '🗡️',
-                    'summary' => $isRu ? 'Мечи, топоры и булавы, нацеленные на ближний бой и контроль.' : 'Swords, axes, and maces built for melee combat and control.',
-                    'q_skills' => [
-                        ['name' => 'Heroic Strike', 'description' => 'Ускоряет и усиливает последующие атаки.', 'video' => 'https://www.youtube.com/embed/hbb-wYHAmX4'],
-                        ['name' => 'Rending Swing', 'description' => 'Наносит кровотечение всем задетым врагам.', 'video' => 'https://www.youtube.com/embed/SqyK2BrqD5Q'],
-                    ],
-                    'w_skills' => [
-                        ['name' => 'Interrupt', 'description' => 'Прерывает каст и оглушает цель.', 'video' => 'https://www.youtube.com/embed/uhdI_2cRPx0'],
-                        ['name' => 'Parry Strike', 'description' => 'Блокирует урон и наносит встречный удар.', 'video' => 'https://www.youtube.com/embed/RHeBzVvsIrc'],
-                    ],
-                    'passive' => ['name' => 'Deep Cuts', 'description' => 'Каждый третий удар накладывает длительное кровотечение.', 'video' => 'https://www.youtube.com/embed/f4ttEoTyWb8'],
-                    'variants' => [
-                        ['name' => 'Claymore', 'role' => 'Burst / Engage', 'image' => 'https://render.albiononline.com/v1/item/T4_MAIN_SWORD.png', 'video' => 'https://www.youtube.com/embed/7a2Rxrtvk0c'],
-                        ['name' => 'Greataxe', 'role' => 'AoE Damage', 'image' => 'https://render.albiononline.com/v1/item/T6_2H_AXE2.png', 'video' => 'https://www.youtube.com/embed/8kzVnvYTRpk'],
-                        ['name' => 'One Handed Mace', 'role' => 'CC / Tank', 'image' => 'https://render.albiononline.com/v1/item/T5_MAIN_MACE.png', 'video' => 'https://www.youtube.com/embed/9uHZkCEJvDE'],
-                    ],
-                ],
-                [
-                    'name' => 'Hunter Weapons',
-                    'icon' => '🏹',
-                    'summary' => $isRu ? 'Луки и копья для мобильности и урона с дистанции.' : 'Bows and spears for mobility and ranged damage.',
-                    'q_skills' => [
-                        ['name' => 'Deadly Shot', 'description' => 'Повышает урон с дистанции и пробивает броню.', 'video' => 'https://www.youtube.com/embed/97Zz-GcnfIk'],
-                        ['name' => 'Forest of Spears', 'description' => 'Линия копий, наносящая урон и замедление.', 'video' => 'https://www.youtube.com/embed/8mlM6UfwGsU'],
-                    ],
-                    'w_skills' => [
-                        ['name' => 'Frost Shot', 'description' => 'Рывок назад с одновременным замедлением цели.', 'video' => 'https://www.youtube.com/embed/QWFhIuwZBxs'],
-                        ['name' => 'Impale', 'description' => 'Прыжок с мощным ударом по земле.', 'video' => 'https://www.youtube.com/embed/HFjf67T2oGs'],
-                    ],
-                    'passive' => ['name' => 'Attack Speed', 'description' => 'Постепенно увеличивает скорость атаки при попаданиях.', 'video' => 'https://www.youtube.com/embed/OF3B5XPm1RA'],
-                    'variants' => [
-                        ['name' => 'Warbow', 'role' => 'Kiting / Burst', 'image' => 'https://render.albiononline.com/v1/item/T4_2H_WARBOW.png', 'video' => 'https://www.youtube.com/embed/N_mK1sufJmE'],
-                        ['name' => 'Spirithunter', 'role' => 'Debuff / Anti-heal', 'image' => 'https://render.albiononline.com/v1/item/T7_2H_HARPOON.png', 'video' => 'https://www.youtube.com/embed/lmWk5ULU5Xw'],
-                        ['name' => 'Trinity Spear', 'role' => 'Burst / Engage', 'image' => 'https://render.albiononline.com/v1/item/T8_2H_TRIDENT_UNDEAD.png', 'video' => 'https://www.youtube.com/embed/gn1U9UsTxTE'],
-                    ],
-                ],
-                [
-                    'name' => 'Mage Weapons',
-                    'icon' => '🔮',
-                    'summary' => $isRu ? 'Посохи и магия дальнего боя с сильным контролем.' : 'Staves and ranged magic with strong control.',
-                    'q_skills' => [
-                        ['name' => 'Fire Bolt', 'description' => 'Стреляет огненным зарядом, накладывающим горение.', 'video' => 'https://www.youtube.com/embed/Fe9QAMdJHPs'],
-                        ['name' => 'Frost Bolt', 'description' => 'Замедляет врагов и наносит ледяной урон.', 'video' => 'https://www.youtube.com/embed/EjjXesqvGZ8'],
-                    ],
-                    'w_skills' => [
-                        ['name' => 'Flame Tornado', 'description' => 'Движущийся торнадо с массовым уроном.', 'video' => 'https://www.youtube.com/embed/BiOwzvt2zSo'],
-                        ['name' => 'Time Freeze', 'description' => 'Останавливает время в области и обездвиживает врагов.', 'video' => 'https://www.youtube.com/embed/nhQjhokWJzY'],
-                    ],
-                    'passive' => ['name' => 'Energetic', 'description' => 'Восстанавливает энергию при попадании заклинаниями.', 'video' => 'https://www.youtube.com/embed/4gNaJ_mNc1E'],
-                    'variants' => [
-                        ['name' => 'Brimstone Staff', 'role' => 'Big AoE', 'image' => 'https://render.albiononline.com/v1/item/T8_2H_FIRE_3.png', 'video' => 'https://www.youtube.com/embed/ydxJYkCIJis'],
-                        ['name' => 'Holy Staff', 'role' => 'Group Heal', 'image' => 'https://render.albiononline.com/v1/item/T6_MAIN_HOLYSTAFF.png', 'video' => 'https://www.youtube.com/embed/UCk4yV5JNEE'],
-                        ['name' => 'Cursed Skull', 'role' => 'DoT / Control', 'image' => 'https://render.albiononline.com/v1/item/T7_2H_CURSEDSTAFF@1.png', 'video' => 'https://www.youtube.com/embed/H1n5F8pT7xY'],
-                    ],
-                ],
-            ];
+            $weaponLines = WeaponLine::with(['weapons' => fn ($query) => $query->orderBy('name')])
+                ->has('weapons')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (WeaponLine $line) => [
+                    'name' => $line->display_name,
+                    'url' => route('weapon-lines.show', $line->slug),
+                    'weapons' => $line->weapons->map(fn (Weapon $weapon) => [
+                        'name' => $weapon->display_name,
+                        'url' => route('weapons.show', $weapon->slug),
+                    ]),
+                ]);
 
-            $armors = [
-                ['name' => 'Guardian Armor', 'type' => 'Plate', 'description' => $isRu ? 'Широкий щит для всей группы и высокий физический резист.' : 'A broad shield for the whole group and strong physical resistance.', 'video' => 'https://www.youtube.com/embed/qm5C7T0jOXU'],
-                ['name' => 'Mage Robe', 'type' => 'Cloth', 'description' => $isRu ? 'Усиление урона и временная неуязвимость к контролю.' : 'Damage amplification and temporary crowd-control immunity.', 'video' => 'https://www.youtube.com/embed/vfY3uPyK4Hs'],
-                ['name' => 'Mercenary Jacket', 'type' => 'Leather', 'description' => $isRu ? 'Самолечение от нанесённого урона, подходит для соло.' : 'Self-healing from dealt damage, useful in solo play.', 'video' => 'https://www.youtube.com/embed/B5_4bMGkfq0'],
-                ['name' => 'Hellion Hood', 'type' => 'Leather', 'description' => $isRu ? 'Вампиризм по площади, полезно в PvP.' : 'Area lifesteal, valuable in PvP.', 'video' => 'https://www.youtube.com/embed/Lq9kJ3u1kMo'],
-                ['name' => 'Cleric Robe', 'type' => 'Cloth', 'description' => $isRu ? 'Дает неуязвимость и увеличенный урон после окончания.' : 'Grants invulnerability and increased damage after it ends.', 'video' => 'https://www.youtube.com/embed/0tGeRmgoQWg'],
-            ];
+            $armorCounts = ArmorItem::selectRaw('material, count(*) as total')->groupBy('material')->pluck('total', 'material');
+            $armors = collect(ArmorItem::MATERIALS)
+                ->filter(fn (string $material) => $armorCounts->has($material))
+                ->map(fn (string $material) => [
+                    'name' => ArmorItem::materialLabel($material),
+                    'count' => (int) $armorCounts[$material],
+                    'url' => route('armor.index', ['material' => $material]),
+                ])
+                ->values();
 
             $contents = [
                 [
@@ -152,7 +85,7 @@ class WikiController extends Controller
                 ],
             ];
 
-            return compact('mobs', 'weaponBranches', 'armors', 'contents');
+            return compact('mobs', 'weaponLines', 'armors', 'contents');
         });
 
         $data['builds'] = Build::latest()->latest('id')->limit(6)->get()->map(fn (Build $build) => [

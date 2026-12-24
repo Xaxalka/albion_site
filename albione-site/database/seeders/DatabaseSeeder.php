@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\ArmorItem;
 use App\Models\User;
+use App\Models\Weapon;
 use Database\Seeders\ArmorSeeder;
 use Database\Seeders\BranchSkillPlaceholderSeeder;
 use Database\Seeders\WeaponSeeder;
@@ -22,11 +24,12 @@ class DatabaseSeeder extends Seeder
     {
         app()->isProduction() ? $this->seedProductionAdmin() : $this->seedLocalAdmins();
 
-        $this->call([
-            WeaponSeeder::class,
-            BranchSkillPlaceholderSeeder::class,
-            ArmorSeeder::class,
-        ]);
+        // Sample catalogue for an empty database; never mixed into imported data
+        if (Weapon::doesntExist() && ArmorItem::doesntExist()) {
+            $this->call([WeaponSeeder::class, ArmorSeeder::class]);
+        }
+
+        $this->call(BranchSkillPlaceholderSeeder::class);
     }
 
     /**

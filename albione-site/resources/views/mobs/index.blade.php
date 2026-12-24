@@ -23,7 +23,7 @@
                 <select id="faction" name="faction">
                     <option value="">{{ __('ui.mobs.all') }}</option>
                     @foreach($factions as $faction)
-                        <option value="{{ $faction }}" @selected($selectedFaction === $faction)>{{ \Illuminate\Support\Str::headline($faction) }}</option>
+                        <option value="{{ $faction }}" @selected($selectedFaction === $faction)>{{ \Illuminate\Support\Str::headline(strtolower($faction)) }}</option>
                     @endforeach
                 </select>
             </div>
@@ -55,7 +55,7 @@
     <section class="panel">
         <div class="section-header">
             <span class="eyebrow">{{ __('ui.catalog.summary') }}</span>
-            <h2>{{ __('ui.mobs.found', ['count' => $mobs->count()]) }}</h2>
+            <h2>{{ __('ui.mobs.found', ['count' => $mobs->total()]) }}</h2>
         </div>
 
         @if($mobs->isEmpty())
@@ -72,7 +72,7 @@
 
                         <div class="tags" style="position:relative;z-index:1;">
                             @if($mob->faction)
-                                <span class="chip">{{ __('ui.mobs.faction') }}: {{ \Illuminate\Support\Str::headline($mob->faction) }}</span>
+                                <span class="chip">{{ __('ui.mobs.faction') }}: {{ \Illuminate\Support\Str::headline(strtolower($mob->faction)) }}</span>
                             @endif
                             @if($mob->attack_type)
                                 <span class="chip">{{ __('ui.mobs.attack_type') }}: {{ \Illuminate\Support\Str::headline($mob->attack_type) }}</span>
@@ -98,4 +98,6 @@
             </div>
         @endif
     </section>
+
+    @include('partials.pagination', ['paginator' => $mobs])
 @endsection

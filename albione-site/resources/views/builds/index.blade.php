@@ -64,11 +64,5 @@
     @endforelse
 </div>
 
-@if($builds->hasPages())
-    <nav class="tags" aria-label="{{ __('ui.builds.pages') }}">
-        @if($builds->previousPageUrl())<a class="btn" rel="prev" href="{{ $builds->previousPageUrl() }}">←</a>@endif
-        <span class="chip">{{ $builds->currentPage() }} / {{ $builds->lastPage() }}</span>
-        @if($builds->nextPageUrl())<a class="btn" rel="next" href="{{ $builds->nextPageUrl() }}">→</a>@endif
-    </nav>
-@endif
+@include('partials.pagination', ['paginator' => $builds])
 @endsection

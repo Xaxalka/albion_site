@@ -485,9 +485,10 @@
 
 <script>
     const wikiText = {
-        qSkills: @json(__('ui.wiki.q_skills')),
-        wSkills: @json(__('ui.wiki.w_skills')),
-        passive: @json(__('ui.wiki.passive')),
+        catalogEmpty: @json(__('ui.wiki.catalog_empty')),
+        allMobs: @json(__('ui.wiki.all_mobs')),
+        armorItems: @json(__('ui.wiki.armor_items')),
+        fame: @json(__('ui.mobs.stats_labels.fame')),
         mobsTitle: @json(__('ui.wiki.panels.mobs_title')),
         mobsText: @json(__('ui.wiki.panels.mobs_text')),
         mobsChips: @json([__('ui.wiki.chips.mobs_category'), __('ui.wiki.chips.mobs_style')]),
@@ -504,7 +505,7 @@
 
     const mobsData = @json($mobs);
     const gearData = {
-        branches: @json($weaponBranches),
+        lines: @json($weaponLines),
         armors: @json($armors)
     };
     const contentsData = @json($contents);
@@ -524,57 +525,36 @@
         '"': '&quot;',
     })[char]);
 
-    const renderMobs = () => mobsData.map(mob => `
+    const emptyText = (text) => `<p class="info-card__meta">${escapeHtml(text)}</p>`;
+    const titleLink = (item) => `<a href="${escapeHtml(item.url)}" style="color:inherit;">${escapeHtml(item.name)}</a>`;
+    const moreLink = (url, text) => `<a class="cta-link" href="${escapeHtml(url)}">${escapeHtml(text)}</a>`;
+
+    const renderMobs = () => mobsData.length === 0 ? emptyText(wikiText.catalogEmpty) : mobsData.map(mob => `
         <article class="info-card">
-            <div class="info-card__header">
-                <img src="${escapeHtml(mob.image)}" alt="${escapeHtml(mob.name)}" class="info-card__img" loading="lazy">
-                <div>
-                    <h4 class="info-card__title">${escapeHtml(mob.name)}</h4>
-                    <div class="info-card__meta">${escapeHtml(mob.tier_range)}</div>
-                </div>
-            </div>
-            <p class="content-placeholder__text">${escapeHtml(mob.description)}</p>
+            <h4 class="info-card__title">${titleLink(mob)}</h4>
+            <div class="info-card__meta">${escapeHtml(mob.meta)}${mob.fame === null ? '' : ` · ${escapeHtml(wikiText.fame)}: ${escapeHtml(String(mob.fame))}`}</div>
             <div class="pill-row">${mob.skills.map(skill => `<span class="pill">${escapeHtml(skill)}</span>`).join('')}</div>
         </article>
-    `).join('');
+    `).join('') + moreLink(@json(route('mobs.index')), wikiText.allMobs);
 
     const renderGear = () => {
-        const branches = gearData.branches.map(branch => `
+        if (gearData.lines.length === 0 && gearData.armors.length === 0) return emptyText(wikiText.catalogEmpty);
+
+        const lines = gearData.lines.map(line => `
             <article class="info-card">
-                <div class="info-card__header">
-                    <div class="pill">${escapeHtml(branch.icon)}</div>
-                    <div>
-                        <h4 class="info-card__title">${escapeHtml(branch.name)}</h4>
-                        <div class="info-card__meta">${escapeHtml(branch.summary)}</div>
-                    </div>
-                </div>
-                <div class="branch-grid">
-                    <div><strong>${escapeHtml(wikiText.qSkills)}:</strong> ${branch.q_skills.map(skill => escapeHtml(skill.name)).join(', ')}</div>
-                    <div><strong>${escapeHtml(wikiText.wSkills)}:</strong> ${branch.w_skills.map(skill => escapeHtml(skill.name)).join(', ')}</div>
-                    <div><strong>${escapeHtml(wikiText.passive)}:</strong> ${escapeHtml(branch.passive.name)}</div>
-                </div>
-                <div class="variants-row">
-                    ${branch.variants.map(variant => `
-                        <div class="variant">
-                            <div class="info-card__meta">${escapeHtml(variant.role)}</div>
-                            <div class="info-card__title">${escapeHtml(variant.name)}</div>
-                        </div>
-                    `).join('')}
-                </div>
+                <h4 class="info-card__title">${titleLink(line)}</h4>
+                <div class="pill-row">${line.weapons.map(weapon => `<a class="pill" href="${escapeHtml(weapon.url)}" style="text-decoration:none;">${escapeHtml(weapon.name)}</a>`).join('')}</div>
             </article>
         `).join('');
 
         const armors = gearData.armors.map(armor => `
             <article class="info-card">
-                <div class="info-card__header">
-                    <div class="pill">${escapeHtml(armor.type)}</div>
-                    <h4 class="info-card__title">${escapeHtml(armor.name)}</h4>
-                </div>
-                <p class="content-placeholder__text">${escapeHtml(armor.description)}</p>
+                <h4 class="info-card__title">${titleLink(armor)}</h4>
+                <div class="info-card__meta">${escapeHtml(wikiText.armorItems)}: ${armor.count}</div>
             </article>
         `).join('');
 
-        return branches + armors;
+        return armors + lines;
     };
 
     const renderContents = () => contentsData.map(entry => `
