@@ -87,5 +87,6 @@
     });
     window.addEventListener('pageshow', () => document.querySelectorAll('form[data-sent]').forEach((form) => delete form.dataset.sent));
 </script>
+@stack('scripts')
 </body>
 </html>

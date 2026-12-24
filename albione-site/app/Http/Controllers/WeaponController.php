@@ -25,7 +25,7 @@ class WeaponController extends Controller
     public function show(string $slug, WeaponSkillService $weaponSkillService)
     {
         $weapon = CatalogCache::remember("weapons.show:{$slug}", 10, function () use ($slug) {
-            return Weapon::with(['branch.skills', 'weaponLine', 'weaponSkill.media'])
+            return Weapon::with(['branch.skills.media', 'weaponLine', 'weaponSkill.media'])
                 ->where('slug', $slug)
                 ->firstOrFail();
         });

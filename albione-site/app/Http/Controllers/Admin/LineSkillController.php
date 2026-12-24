@@ -45,7 +45,7 @@ class LineSkillController extends Controller
 
     public function edit(int $id)
     {
-        $skill = Skill::with('branch')->findOrFail($id);
+        $skill = Skill::with(['branch', 'media'])->findOrFail($id);
         $line = WeaponLine::where('slug', $skill->branch->key)->firstOrFail();
 
         return view('admin.line-skills.edit', compact('skill', 'line'));
