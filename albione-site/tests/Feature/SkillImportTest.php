@@ -86,4 +86,7 @@ test('the address of a wiki GIF follows from the skill name', function () {
     expect(App\Support\WikiPreview::url('Rending Strike'))->toBe('https://wiki.albiononline.com/data/images/d/d4/Rending_Strike.gif');
     expect(App\Support\WikiPreview::url('Blood Bandit'))->toBe('https://wiki.albiononline.com/data/images/5/55/Blood_Bandit.gif');
     expect(App\Support\WikiPreview::url(null))->toBeNull();
+    expect(App\Support\WikiPreview::candidates('Rending Strike'))->toHaveCount(1);
+    expect(App\Support\WikiPreview::candidates('Rending Spin')[1])->toEndWith('/Rending_Swing.gif');
+    expect(App\Support\WikiPreview::candidates('Well Of Life')[1])->toEndWith('/Well_of_Life.gif');
 });

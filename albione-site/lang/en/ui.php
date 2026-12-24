@@ -257,6 +257,8 @@ return [
         'range' => 'Range',
     ],
     'scene' => [
+        'gif_loading' => 'Looking for a GIF on the wiki…',
+        'gif_missing' => 'No GIF could be loaded from the wiki. Skill page:',
         'play' => 'Play the animation: :name',
         'pause' => 'Pause the animation: :name',
         'caption' => 'Diagram based on the game data, top view. One cell is 5 m.',
