@@ -421,6 +421,21 @@
         button.addEventListener('click', () => { playing = !playing; update(); });
         new ResizeObserver(() => { if (!playing) paint(); }).observe(canvas);
 
+        // The wiki has a GIF for some skills: show it instead once it has loaded
+        if (root.dataset.gif && !calm.matches) {
+            const gif = new Image();
+            gif.className = 'scene__gif';
+            gif.alt = root.dataset.name;
+            gif.onload = () => {
+                playing = false;
+                update();
+                button.replaceWith(gif);
+                root.querySelector('.scene__note').hidden = true;
+                root.querySelector('.scene__source').hidden = false;
+            };
+            gif.src = root.dataset.gif;
+        }
+
         return (now) => { visible = now; update(); };
     }
 
