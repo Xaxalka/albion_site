@@ -81,3 +81,9 @@ test('every active skill has a diagram with translated effects', function () {
         expect(implode(' ', App\Support\SkillScenes::effects($scene)))->not->toContain('ui.scene');
     }
 });
+
+test('the address of a wiki GIF follows from the skill name', function () {
+    expect(App\Support\WikiPreview::url('Rending Strike'))->toBe('https://wiki.albiononline.com/data/images/d/d4/Rending_Strike.gif');
+    expect(App\Support\WikiPreview::url('Blood Bandit'))->toBe('https://wiki.albiononline.com/data/images/5/55/Blood_Bandit.gif');
+    expect(App\Support\WikiPreview::url(null))->toBeNull();
+});
