@@ -262,6 +262,7 @@
                 <a href="{{ route('weapon-lines.index') }}">{{ __('ui.nav.weapon_lines') }}</a>
                 <a href="{{ route('weapons.index') }}">{{ __('ui.nav.weapons') }}</a>
                 <a href="{{ route('armor.index') }}">{{ __('ui.nav.armor') }}</a>
+                <a href="{{ route('builds.index') }}">{{ __('ui.nav.builds') }}</a>
                 @if($currentUser)
                     @if($isAdmin)
                         <a href="{{ route('admin.weapon-lines.index') }}">{{ __('ui.nav.admin_lines') }}</a>

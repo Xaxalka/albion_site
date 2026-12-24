@@ -434,7 +434,7 @@
                 <a class="cta-link" href="{{ route('weapon-lines.index') }}">{{ __('ui.nav.weapon_lines') }}</a>
                 <a class="cta-link" href="{{ route('weapons.index') }}">{{ __('ui.nav.weapons') }}</a>
                 <a class="cta-link" href="{{ route('armor.index') }}">{{ __('ui.nav.armor') }}</a>
-                <a class="cta-link" href="{{ route('wiki') }}#builds">{{ __('ui.wiki.builds') }}</a>
+                <a class="cta-link" href="{{ route('builds.index') }}">{{ __('ui.wiki.builds') }}</a>
             </nav>
             @if(Auth::user()?->is_admin)
                 <div class="cta-admin">
@@ -592,9 +592,9 @@
         </article>
     `).join('');
 
-    const renderBuilds = () => buildsData.map(build => `
+    const renderBuilds = () => buildsData.length === 0 ? `<p class="info-card__meta">${escapeHtml(@json(__('ui.builds.empty')))}</p>` : buildsData.map(build => `
         <article class="info-card">
-            <h4 class="info-card__title">${escapeHtml(build.name)}</h4>
+            <h4 class="info-card__title"><a href="${escapeHtml(build.url)}" style="color:inherit;">${escapeHtml(build.name)}</a></h4>
             <p class="content-placeholder__text">${escapeHtml(build.description)}</p>
             <div class="pill-row">${build.tags.map(tag => `<span class="pill">${escapeHtml(tag)}</span>`).join('')}</div>
         </article>

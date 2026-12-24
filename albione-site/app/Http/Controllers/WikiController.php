@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Build;
 use App\Support\CatalogCache;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class WikiController extends Controller
@@ -150,36 +152,15 @@ class WikiController extends Controller
                 ],
             ];
 
-            $builds = [
-                [
-                    'name' => 'Claymore Solo PvP',
-                    'description' => $isRu ? 'Мобильный дуэльный билд с мощным инициационным контролем.' : 'A mobile dueling build with strong engage control.',
-                    'tags' => $isRu ? ['PvP', 'Соло', 'Взрывной урон'] : ['PvP', 'Solo', 'Burst'],
-                ],
-                [
-                    'name' => 'Warbow Kiting',
-                    'description' => $isRu ? 'Стрельба с дистанции, замедления и безопасный урон.' : 'Ranged pressure, slows, and safe damage.',
-                    'tags' => $isRu ? ['PvP', 'Соло', 'Кайт'] : ['PvP', 'Solo', 'Kiting'],
-                ],
-                [
-                    'name' => 'Holy Staff Group Heal',
-                    'description' => $isRu ? 'Поддержка группы с сильным исцелением и зачисткой дебаффов.' : 'Group support with strong healing and cleanse utility.',
-                    'tags' => $isRu ? ['PvE', 'Группа', 'Поддержка'] : ['PvE', 'Group', 'Support'],
-                ],
-                [
-                    'name' => 'Greataxe Fame Farm',
-                    'description' => $isRu ? 'Быстрый зачистной билд для сплит-пулов и фарма серебра.' : 'A fast-clearing setup for split pulls and silver farming.',
-                    'tags' => $isRu ? ['PvE', 'Группа', 'Фарм'] : ['PvE', 'Group', 'Farm'],
-                ],
-                [
-                    'name' => 'Cursed Skull ZvZ',
-                    'description' => $isRu ? 'Массовый урон по площади и проклятия для больших боев.' : 'Large-scale AoE damage and curses for big fights.',
-                    'tags' => ['PvP', 'Group', 'ZvZ'],
-                ],
-            ];
-
-            return compact('mobs', 'weaponBranches', 'armors', 'contents', 'builds');
+            return compact('mobs', 'weaponBranches', 'armors', 'contents');
         });
+
+        $data['builds'] = Build::latest()->latest('id')->limit(6)->get()->map(fn (Build $build) => [
+            'name' => $build->name,
+            'description' => Str::limit((string) $build->description, 200),
+            'tags' => [__('ui.builds.modes.'.$build->mode), __('ui.builds.parties.'.$build->party)],
+            'url' => route('builds.show', $build),
+        ]);
 
         return view('wiki', $data);
     }
