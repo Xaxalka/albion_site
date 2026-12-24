@@ -4,23 +4,37 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\SkillMedia;
-use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use function auth;
 
 class MediaController extends Controller
 {
+    private const MODEL_MAP = [
+        'weapon-skill' => \App\Models\WeaponSkill::class,
+        'armor-skill' => \App\Models\ArmorSkill::class,
+        'line-skill' => \App\Models\LineSkill::class,
+    ];
+
+    private const FILE_RULES = [
+        'image' => ['mimes:png,jpg,jpeg,webp', 'max:10240'],
+        'gif' => ['mimes:gif', 'max:20480'],
+        'video' => ['mimes:mp4,webm,ogv,ogg', 'max:51200'],
+    ];
+
     /**
      * Upload skill media (image, gif, or video)
      */
     public function upload(Request $request)
     {
+        $this->authorizeAdmin($request);
+
+        $fileRules = self::FILE_RULES[(string) $request->input('type')] ?? [];
+
         $validated = $request->validate([
-            'file' => 'nullable|file',
+            'file' => ['nullable', 'file', ...$fileRules],
             'type' => 'required|in:image,gif,video',
-            'media_url' => 'nullable|url',
+            'media_url' => 'nullable|url:http,https|max:2048',
             'skillable_id' => 'required|integer',
             'skillable_type' => 'required|in:weapon-skill,armor-skill,line-skill',
         ]);
@@ -33,60 +47,28 @@ class MediaController extends Controller
             return response()->json(['message' => 'File or media_url is required'], 422);
         }
 
-        if ($mediaUrl && $type === 'image') {
-            return response()->json(['message' => 'Image links are not supported'], 422);
-        }
-
-        // Map skillable_type to model class
-        $modelMap = [
-            'weapon-skill' => 'App\Models\WeaponSkill',
-            'armor-skill' => 'App\Models\ArmorSkill',
-            'line-skill' => 'App\Models\LineSkill',
-        ];
-
-        $modelClass = $modelMap[$validated['skillable_type']] ?? null;
-        if (!$modelClass) {
-            return response()->json(['message' => 'Invalid skillable type'], 422);
-        }
+        $modelClass = self::MODEL_MAP[$validated['skillable_type']];
 
         // Verify skillable exists
         $skillable = $modelClass::findOrFail($validated['skillable_id']);
 
         if ($mediaUrl) {
-            if ($type === 'gif' && ! $this->isGifUrl($mediaUrl)) {
-                return response()->json(['message' => 'GIF link must end with .gif or be from Giphy'], 422);
+            $link = SkillMedia::parseLink($mediaUrl);
+
+            if (! $link || $link['type'] !== $type) {
+                return response()->json(['message' => 'Подходят только ссылки на YouTube, Giphy или файл .gif'], 422);
             }
 
-            if ($type === 'video' && ! $this->isYoutubeUrl($mediaUrl)) {
-                return response()->json(['message' => 'Only YouTube links are supported for video'], 422);
-            }
-
-            $normalizedUrl = $type === 'video'
-                ? $this->normalizeYoutubeUrl($mediaUrl)
-                : $mediaUrl;
-
-            $media = SkillMedia::create([
-                'skillable_type' => $modelClass,
-                'skillable_id' => $validated['skillable_id'],
-                'path' => $normalizedUrl,
+            $media = $skillable->media()->create([
+                'path' => $link['path'],
                 'disk' => 'url',
                 'original_name' => $mediaUrl,
                 'type' => $type,
                 'is_private' => false,
             ]);
         } else {
-            $maxMb = match ($type) {
-                'image' => 10,
-                'gif' => 20,
-                'video' => 50,
-            };
-
-            if ($file->getSize() > ($maxMb * 1024 * 1024)) {
-                return response()->json(['message' => "File too large. Max {$maxMb} MB"], 422);
-            }
-
             // Generate unique filename
-            $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+            $filename = Str::uuid() . '.' . $file->extension();
             
             // Store based on type
             $path = match($type) {
@@ -96,9 +78,7 @@ class MediaController extends Controller
             };
 
             // Create SkillMedia record
-            $media = SkillMedia::create([
-                'skillable_type' => $modelClass,
-                'skillable_id' => $validated['skillable_id'],
+            $media = $skillable->media()->create([
                 'path' => $path,
                 'disk' => 'local',
                 'original_name' => $file->getClientOriginalName(),
@@ -107,26 +87,18 @@ class MediaController extends Controller
             ]);
         }
 
-        return response()->json([
-            'id' => $media->id,
-            'type' => $media->type,
-            'original_name' => $media->original_name,
-            'preview' => route('media.show', ['media' => $media]),
-        ], 201);
+        return response()->json($this->present($media), 201);
     }
 
     /**
      * Delete skill media
      */
-    public function destroy(SkillMedia $media)
+    public function destroy(Request $request, SkillMedia $media)
     {
-        // Check authorization
-        if (!auth()->check() || !auth()->user()->is_admin) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        $this->authorizeAdmin($request);
 
-        // Delete file from storage
-        if (Storage::disk($media->disk)->exists($media->path)) {
+        // Links have no file behind them
+        if ($media->disk !== 'url' && Storage::disk($media->disk)->exists($media->path)) {
             Storage::disk($media->disk)->delete($media->path);
         }
 
@@ -141,66 +113,32 @@ class MediaController extends Controller
      */
     public function index(Request $request)
     {
-        $skillable_type = $request->query('skillable_type');
-        $skillable_id = $request->query('skillable_id');
+        $this->authorizeAdmin($request);
 
-        $media = SkillMedia::where('skillable_type', $skillable_type)
-            ->where('skillable_id', $skillable_id)
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'id' => $item->id,
-                    'type' => $item->type,
-                    'original_name' => $item->original_name,
-                    'preview' => route('media.show', ['media' => $item]),
-                ];
-            });
+        $validated = $request->validate([
+            'skillable_id' => 'required|integer',
+            'skillable_type' => 'required|in:'.implode(',', array_keys(self::MODEL_MAP)),
+        ]);
 
-        return response()->json($media);
+        $skillable = self::MODEL_MAP[$validated['skillable_type']]::findOrFail($validated['skillable_id']);
+
+        return response()->json(
+            $skillable->media()->latest()->get()->map(fn (SkillMedia $item) => $this->present($item))
+        );
     }
 
-    private function isGifUrl(string $url): bool
+    private function authorizeAdmin(Request $request): void
     {
-        $lower = strtolower($url);
-
-        return str_ends_with($lower, '.gif') || str_contains($lower, 'giphy.com');
+        abort_unless((bool) $request->user()?->isAdmin(), 403);
     }
 
-    private function isYoutubeUrl(string $url): bool
+    private function present(SkillMedia $media): array
     {
-        $lower = strtolower($url);
-
-        return str_contains($lower, 'youtube.com') || str_contains($lower, 'youtu.be');
-    }
-
-    private function normalizeYoutubeUrl(string $url): string
-    {
-        $parsed = parse_url($url);
-        $host = strtolower($parsed['host'] ?? '');
-        $path = trim($parsed['path'] ?? '', '/');
-        $query = [];
-        parse_str($parsed['query'] ?? '', $query);
-
-        if ($host === 'youtu.be' && $path !== '') {
-            return "https://www.youtube.com/embed/{$path}";
-        }
-
-        if ($host === 'www.youtube.com' || $host === 'youtube.com') {
-            if (str_starts_with($path, 'watch') && !empty($query['v'])) {
-                return "https://www.youtube.com/embed/{$query['v']}";
-            }
-
-            if (str_starts_with($path, 'embed/')) {
-                return "https://www.youtube.com/{$path}";
-            }
-
-            if (str_starts_with($path, 'shorts/')) {
-                $id = substr($path, strlen('shorts/'));
-                return "https://www.youtube.com/embed/{$id}";
-            }
-        }
-
-        return $url;
+        return [
+            'id' => $media->id,
+            'type' => $media->type,
+            'original_name' => $media->original_name ?? $media->path,
+            'preview' => $media->previewUrl(),
+        ];
     }
 }

@@ -117,8 +117,10 @@
                             <img :src="item.preview" :alt="item.original_name" class="media-thumbnail">
                         </template>
                         <template x-if="item.type === 'gif'">
-                            <div class="gif-badge">GIF</div>
-                            <img :src="item.preview" :alt="item.original_name" class="media-thumbnail">
+                            <div>
+                                <div class="gif-badge">GIF</div>
+                                <img :src="item.preview" :alt="item.original_name" class="media-thumbnail">
+                            </div>
                         </template>
                         <template x-if="item.type === 'video'">
                             <div class="video-badge">
@@ -150,7 +152,7 @@
 <script>
 document.addEventListener('alpine:init', () => {
     Alpine.data('mediaManager', () => ({
-        media: [],
+        media: {{ \Illuminate\Support\Js::from($skillable->media->map(fn ($item) => ['id' => $item->id, 'type' => $item->type, 'original_name' => $item->original_name ?? $item->path, 'preview' => $item->previewUrl()])->values()) }},
         uploading: false,
         uploadProgress: 0,
         uploadError: null,
@@ -193,6 +195,7 @@ document.addEventListener('alpine:init', () => {
                     method: 'POST',
                     body: formData,
                     headers: {
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                     }
                 });
@@ -230,6 +233,7 @@ document.addEventListener('alpine:init', () => {
                 const response = await fetch('/api/media/upload', {
                     method: 'POST',
                     headers: {
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                         'Content-Type': 'application/json'
                     },
@@ -266,6 +270,7 @@ document.addEventListener('alpine:init', () => {
                 const response = await fetch(`/api/media/${mediaId}`, {
                     method: 'DELETE',
                     headers: {
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                     }
                 });

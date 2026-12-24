@@ -1,6 +1,6 @@
 @props(['skill'])
 
-<div class="skill-popup" x-data="skillPopup(@json($skill))" @click.outside="closePopup()">
+<div class="skill-popup" x-data="skillPopup({{ \Illuminate\Support\Js::from($skill) }})" @click.outside="closePopup()">
     <button 
         type="button"
         class="skill-trigger"

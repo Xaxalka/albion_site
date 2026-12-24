@@ -20,6 +20,39 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        app()->isProduction() ? $this->seedProductionAdmin() : $this->seedLocalAdmins();
+
+        $this->call([
+            WeaponSeeder::class,
+            BranchSkillPlaceholderSeeder::class,
+            ArmorSeeder::class,
+        ]);
+    }
+
+    /**
+     * The repository is public, so production never gets the well-known local
+     * accounts: its only admin comes from ADMIN_EMAIL and ADMIN_PASSWORD.
+     */
+    private function seedProductionAdmin(): void
+    {
+        $email = config('app.admin.email');
+        $password = config('app.admin.password');
+
+        if (! $email || ! $password) {
+            $this->command?->warn('ADMIN_EMAIL / ADMIN_PASSWORD не заданы: администратор не создан.');
+
+            return;
+        }
+
+        User::firstOrCreate(['email' => $email], [
+            'name' => 'Admin',
+            'password' => Hash::make($password),
+            'is_admin' => true,
+        ])->forceFill(['is_admin' => true, 'email_verified_at' => now()])->save();
+    }
+
+    private function seedLocalAdmins(): void
+    {
         $supportsUsername = Schema::hasColumn('users', 'username');
 
         // Create baseline users without overwriting manually managed roles
@@ -54,11 +87,5 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(['email' => 'test@example.com'], $testUser);
         User::updateOrCreate(['email' => 'admin@example.com'], $adminUser);
         User::updateOrCreate(['email' => 'xaxalka@example.com'], $xaxalkaUser);
-
-        $this->call([
-            WeaponSeeder::class,
-            BranchSkillPlaceholderSeeder::class,
-            ArmorSeeder::class,
-        ]);
     }
 }

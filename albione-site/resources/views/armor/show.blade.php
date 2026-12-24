@@ -67,12 +67,9 @@
                 $preview = null;
 
                 if ($preferred) {
-                    $previewUrl = $preferred->disk === 'url'
-                        ? $preferred->path
-                        : \Illuminate\Support\Facades\URL::temporarySignedRoute('media.show', now()->addMinutes(30), ['media' => $preferred]);
                     $preview = [
                         'type' => $preferred->type,
-                        'url' => $previewUrl,
+                        'url' => $preferred->previewUrl(),
                         'name' => $preferred->original_name,
                     ];
                 }
@@ -88,13 +85,13 @@
             ->values();
     @endphp
 
-    <section class="panel" x-data="armorSkillPicker(@json($skillPayload))">
+    <section class="panel" x-data="armorSkillPicker({{ \Illuminate\Support\Js::from($skillPayload) }})">
         <div class="subtle-title">{{ __('ui.armor.armor_skills') }}</div>
         <div class="content-area">
             <div class="card" x-show="activeSkill" x-transition>
                 <div class="meta">{{ __('ui.armor.skill_picker') }}</div>
                 <label class="muted" for="armorSkillSelect" style="display:block; margin-top:6px;">{{ __('ui.armor.skill_picker_help') }}</label>
-                <select id="armorSkillSelect" x-model="activeSkillId" class="muted" style="margin-top:10px; width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background: var(--panel); color: #e5e7eb;">
+                <select id="armorSkillSelect" x-model.number="activeSkillId" class="muted" style="margin-top:10px; width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background: var(--panel); color: #e5e7eb;">
                     <template x-for="skill in skills" :key="skill.id">
                         <option :value="skill.id" x-text="skill.name"></option>
                     </template>

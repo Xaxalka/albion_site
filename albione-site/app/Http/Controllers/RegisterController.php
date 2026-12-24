@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -116,7 +115,6 @@ class RegisterController extends Controller
         $user->forceFill(['email_verified_at' => now()])->save();
 
         Auth::login($user);
-        $this->writeSqlRecord($pendingRegistration, $user);
 
         Log::channel('auth')->info('User registered.', [
             'user_id' => $user->id,
@@ -135,42 +133,5 @@ class RegisterController extends Controller
     private function sendVerificationCode(string $email, string $code): void
     {
         Mail::to($email)->send(new RegistrationVerificationCode($code, self::CODE_TTL_MINUTES));
-    }
-
-    private function writeSqlRecord(array $attributes, User $user): void
-    {
-        $sqlPath = database_path('user_registrations.sql');
-        File::ensureDirectoryExists(dirname($sqlPath));
-
-        if (! File::exists($sqlPath)) {
-            File::put($sqlPath, '-- User registration records (hashed passwords)'.PHP_EOL.PHP_EOL);
-        }
-
-        $columns = ['name', 'email', 'password', 'created_at', 'updated_at'];
-        $createdAt = $user->created_at ?: Date::now();
-        $updatedAt = $user->updated_at ?: $createdAt;
-        $values = [
-            $this->quote($attributes['name']),
-            $this->quote($attributes['email']),
-            $this->quote($user->password),
-            $this->quote($createdAt->toDateTimeString()),
-            $this->quote($updatedAt->toDateTimeString()),
-        ];
-
-        $statement = sprintf(
-            'INSERT INTO users (%s) VALUES (%s);%s',
-            implode(', ', $columns),
-            implode(', ', $values),
-            PHP_EOL
-        );
-
-        File::append($sqlPath, $statement);
-    }
-
-    private function quote(?string $value): string
-    {
-        $sanitized = str_replace("'", "''", (string) $value);
-
-        return "'{$sanitized}'";
     }
 }

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CatalogCache;
 use App\Models\Weapon;
 use App\Models\WeaponLine;
 use App\Services\WeaponSkillService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 class WeaponController extends Controller
 {
@@ -20,7 +20,7 @@ class WeaponController extends Controller
             ? "weapons.index:line={$weaponLineId}"
             : 'weapons.index:all';
 
-        $data = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($weaponLineId) {
+        $data = CatalogCache::remember($cacheKey, 10, function () use ($weaponLineId) {
             $query = Weapon::with(['weaponLine', 'branch.skills']);
 
             if ($weaponLineId) {
@@ -38,7 +38,7 @@ class WeaponController extends Controller
 
     public function show(string $slug, WeaponSkillService $weaponSkillService)
     {
-        $weapon = Cache::remember("weapons.show:{$slug}", now()->addMinutes(10), function () use ($slug) {
+        $weapon = CatalogCache::remember("weapons.show:{$slug}", 10, function () use ($slug) {
             return Weapon::with(['branch.skills', 'weaponLine', 'weaponSkill.media'])
                 ->where('slug', $slug)
                 ->firstOrFail();

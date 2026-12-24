@@ -10,14 +10,9 @@
     </div>
 
     @php
-        $latestMedia = $skill->media->sortByDesc('created_at')->first();
-        $previewUrl = null;
-
-        if ($latestMedia) {
-            $previewUrl = $latestMedia->disk === 'url'
-                ? $latestMedia->path
-                : \Illuminate\Support\Facades\URL::temporarySignedRoute('media.show', now()->addMinutes(30), ['media' => $latestMedia]);
-        }
+        // A video cannot be shown in the <img> preview
+        $latestMedia = $skill->media->where('type', '!=', 'video')->sortByDesc('created_at')->first();
+        $previewUrl = $latestMedia?->previewUrl();
     @endphp
 
     <form action="{{ route('admin.weapon-skills.update', $weapon->id) }}" method="POST" enctype="multipart/form-data" class="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
@@ -69,6 +64,10 @@
             <a href="{{ route('admin.weapons.edit', $weapon->id) }}" class="text-sm text-slate-600 hover:text-slate-800">Back</a>
         </div>
     </form>
+
+    @if($skill->exists)
+        <x-media-manager :skillable="$skill" skillable-type="weapon-skill" />
+    @endif
 
     <script>
         const fileInput = document.querySelector('input[name="media_upload"]');

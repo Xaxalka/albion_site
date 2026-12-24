@@ -3,7 +3,7 @@
 # This Dockerfile is intended to be built with the repository root as the Docker build context.
 # If you set Render's rootDir/build context to `albione-site`, use the root `Dockerfile` instead.
 
-FROM php:8.2-apache-bullseye AS base
+FROM php:8.4-apache-bullseye AS base
 
 ARG UID=1000
 ARG GID=1000

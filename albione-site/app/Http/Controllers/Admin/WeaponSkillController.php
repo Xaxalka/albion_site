@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\SkillMedia;
 use App\Models\Weapon;
 use App\Models\WeaponSkill;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Cache;
 
 class WeaponSkillController extends Controller
 {
@@ -28,7 +28,11 @@ class WeaponSkillController extends Controller
             'description' => ['nullable', 'string'],
             'author_notes' => ['nullable', 'string'],
             'media_upload' => ['nullable', 'file', 'mimes:png,jpg,jpeg,gif', 'max:5120'],
-            'media_url' => ['nullable', 'url', 'max:2048'],
+            'media_url' => ['nullable', 'url:http,https', 'max:2048', function ($attribute, $value, $fail) {
+                if (! SkillMedia::parseLink($value)) {
+                    $fail('Подходят ссылки на YouTube, Giphy или картинку (png, jpg, webp, gif).');
+                }
+            }],
         ]);
 
         $skill = $weapon->weaponSkill
@@ -36,8 +40,6 @@ class WeaponSkillController extends Controller
             : $weapon->weaponSkill()->create($validated);
 
         $this->storeMediaIfPresent($skill, $request);
-
-        Cache::forget("weapons.show:{$weapon->slug}");
 
         return redirect()->route('admin.weapons.edit', $weapon->id)->with('status', 'Unique E skill saved.');
     }
@@ -57,6 +59,7 @@ class WeaponSkillController extends Controller
                 'path' => $path,
                 'disk' => 'public',
                 'original_name' => $file->getClientOriginalName(),
+                'type' => $file->extension() === 'gif' ? 'gif' : 'image',
                 'is_private' => false,
             ]);
         }
@@ -65,9 +68,9 @@ class WeaponSkillController extends Controller
 
         if ($url) {
             $skill->media()->create([
-                'path' => $url,
+                ...SkillMedia::parseLink($url),
                 'disk' => 'url',
-                'original_name' => null,
+                'original_name' => $url,
                 'is_private' => false,
             ]);
         }

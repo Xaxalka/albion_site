@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Cache;
+use App\Support\CatalogCache;
 use Illuminate\View\View;
 
 class WikiController extends Controller
@@ -11,7 +11,7 @@ class WikiController extends Controller
     {
         $locale = app()->getLocale();
 
-        $data = Cache::remember("wiki.index:{$locale}", now()->addMinutes(30), function () use ($locale) {
+        $data = CatalogCache::remember("wiki.index:{$locale}", 30, function () use ($locale) {
             $isRu = $locale === 'ru';
             $mobs = [
                 [

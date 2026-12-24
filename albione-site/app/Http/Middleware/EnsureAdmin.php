@@ -33,6 +33,10 @@ class EnsureAdmin
 
         URL::defaults([self::ROUTE_PARAMETER => $sessionKey]);
 
+        // Route parameters are passed to controllers by position, so the key
+        // must be removed or it would arrive in place of the record id.
+        $request->route()->forgetParameter(self::ROUTE_PARAMETER);
+
         return $next($request);
     }
 }

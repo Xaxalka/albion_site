@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CatalogCache;
 use App\Models\WeaponLine;
 use App\Models\Skill;
-use Illuminate\Support\Facades\Cache;
 
 class WeaponLineController extends Controller
 {
@@ -12,7 +12,7 @@ class WeaponLineController extends Controller
     {
         $locale = app()->getLocale();
 
-        $data = Cache::remember("weapon-lines.index:{$locale}", now()->addMinutes(10), function () use ($locale) {
+        $data = CatalogCache::remember("weapon-lines.index:{$locale}", 10, function () use ($locale) {
             $lines = WeaponLine::with(['weapons' => function ($query) {
                     $query->orderBy('name');
                 }])->orderBy('name')->get();
@@ -47,7 +47,7 @@ class WeaponLineController extends Controller
     {
         $locale = app()->getLocale();
 
-        $line = Cache::remember("weapon-lines.show:{$slug}:{$locale}", now()->addMinutes(10), function () use ($slug) {
+        $line = CatalogCache::remember("weapon-lines.show:{$slug}:{$locale}", 10, function () use ($slug) {
             return WeaponLine::with(['weapons' => fn ($query) => $query->orderBy('name')])
                 ->where('slug', $slug)
                 ->firstOrFail();

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CatalogCache;
 use App\Models\Mob;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 class MobController extends Controller
 {
@@ -24,7 +24,7 @@ class MobController extends Controller
 
         $cacheKey = 'mobs.index:'.http_build_query($filters);
 
-        $data = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($tier, $faction, $attackType, $dangerState) {
+        $data = CatalogCache::remember($cacheKey, 10, function () use ($tier, $faction, $attackType, $dangerState) {
             $query = Mob::query();
 
             if ($tier !== null) {
@@ -65,7 +65,7 @@ class MobController extends Controller
 
     public function show(string $slug)
     {
-        $mob = Cache::remember("mobs.show:{$slug}", now()->addMinutes(10), function () use ($slug) {
+        $mob = CatalogCache::remember("mobs.show:{$slug}", 10, function () use ($slug) {
             return Mob::with(['spells', 'lootEntries'])->where('slug', $slug)->firstOrFail();
         });
 

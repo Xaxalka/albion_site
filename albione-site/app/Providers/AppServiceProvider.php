@@ -3,6 +3,16 @@
 namespace App\Providers;
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Models\ArmorItem;
+use App\Models\ArmorSkill;
+use App\Models\Branch;
+use App\Models\Mob;
+use App\Models\Skill;
+use App\Models\SkillMedia;
+use App\Models\Weapon;
+use App\Models\WeaponLine;
+use App\Models\WeaponSkill;
+use App\Support\CatalogCache;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -38,6 +48,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('register', function (Request $request) {
             return Limit::perMinutes(15, 10)->by($request->ip());
         });
+
+        foreach ([ArmorItem::class, ArmorSkill::class, Branch::class, Mob::class, Skill::class, SkillMedia::class, Weapon::class, WeaponLine::class, WeaponSkill::class] as $model) {
+            $model::saved(fn () => CatalogCache::invalidate());
+            $model::deleted(fn () => CatalogCache::invalidate());
+        }
 
         View::composer('*', function ($view): void {
             $currentUser = auth()->user();

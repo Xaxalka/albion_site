@@ -58,13 +58,7 @@
         ?? $weaponSkill?->media->firstWhere('type', 'image')
         ?? $weaponSkill?->media->firstWhere('type', 'video')
         ?? $weaponSkill?->media->first();
-    $weaponSkillPreviewUrl = null;
-
-    if ($preferredSkillMedia) {
-        $weaponSkillPreviewUrl = $preferredSkillMedia->disk === 'url'
-            ? $preferredSkillMedia->path
-            : \Illuminate\Support\Facades\URL::temporarySignedRoute('media.show', now()->addMinutes(30), ['media' => $preferredSkillMedia]);
-    }
+    $weaponSkillPreviewUrl = $preferredSkillMedia?->previewUrl();
 @endphp
 <section class="panel" x-data="{ activeTab: '{{ $defaultTab }}' }" style="--skill-media-size: 500px;">
     <div class="subtle-title">{{ __('ui.weapons.skills') }}</div>

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CatalogCache;
 use App\Models\ArmorItem;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 class ArmorController extends Controller
 {
@@ -20,7 +20,7 @@ class ArmorController extends Controller
         $slotKey = $slot ?: 'all';
         $cacheKey = "armor.index:material={$materialKey}:slot={$slotKey}";
 
-        $data = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($material, $slot) {
+        $data = CatalogCache::remember($cacheKey, 10, function () use ($material, $slot) {
             $query = ArmorItem::query();
 
             if ($material) {
@@ -55,7 +55,7 @@ class ArmorController extends Controller
 
     public function show(string $slug)
     {
-        $item = Cache::remember("armor.show:{$slug}", now()->addMinutes(10), function () use ($slug) {
+        $item = CatalogCache::remember("armor.show:{$slug}", 10, function () use ($slug) {
             return ArmorItem::with('armorSkills.media')->where('slug', $slug)->firstOrFail();
         });
 
