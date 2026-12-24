@@ -1,55 +1,36 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Albion Codex
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Фанатская вики по Albion Online на Laravel 12: мобы, ветки оружия, оружие и броня, регистрация с кодом на почту, админка, интерфейс на русском и английском.
 
-## Admin users
+## Запуск на своём компьютере
 
-В проекте используется флаг `is_admin` у модели `User`. Пользователь считается администратором, если у него в базе данных установлено `is_admin = true` (см. метод `User::isAdmin()`). Стандартные сиды создают три учетные записи с правами администратора:
+Нужны PHP 8.4, Composer и MySQL 8 (подойдёт Laragon). Команды выполняются в папке `albione-site`.
 
-- `test@example.com` / пароль `password`
-- `admin@example.com` / пароль `admin`
-- `xaxalka@example.com` / пароль `asddsa123321`
+1. Создайте пустую базу `albione_wiki` в кодировке `utf8mb4`.
+2. Установите зависимости и настройки:
 
-При необходимости вы можете обновить или создать других администраторов, задав `is_admin = true` через БД или сиды.
+   ```bash
+   composer install
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-## Learning Laravel
+   Если у MySQL другой логин или пароль, поправьте `DB_USERNAME` и `DB_PASSWORD` в `.env`.
+3. Создайте таблицы, загрузите каталог и тестовых администраторов:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+   ```bash
+   php artisan migrate
+   mysql --default-character-set=utf8mb4 -u root albione_wiki < database/mysql-data-import-ignore.sql
+   php artisan db:seed
+   ```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+   В PowerShell знак `<` не работает: выполните эту строку в `cmd` или импортируйте файл через HeidiSQL.
+4. Запустите сайт: `php artisan serve`, затем откройте http://127.0.0.1:8000.
 
-## Laravel Sponsors
+При `MAIL_MAILER=log` письмо с кодом регистрации попадает в `storage/logs/laravel.log`.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Тесты: `php artisan test`.
 
-### Premium Partners
+## Администраторы
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Администратор — пользователь с `is_admin = true`. Локально сид создаёт тестовые учётные записи, например `admin@example.com` / `admin`. Они видны всем в репозитории, поэтому при `APP_ENV=production` сид их не создаёт, а берёт администратора из `ADMIN_EMAIL` и `ADMIN_PASSWORD` в `.env`.
