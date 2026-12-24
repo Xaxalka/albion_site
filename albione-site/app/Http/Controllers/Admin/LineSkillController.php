@@ -38,7 +38,7 @@ class LineSkillController extends Controller
         $validated['sort'] = $validated['sort'] ?? 0;
         $branch->skills()->create($validated);
 
-        return redirect()->route('admin.weapon-lines.edit', $line->id)->with('status', 'Skill added to line.');
+        return redirect()->route('admin.weapon-lines.edit', $line->id)->with('status', 'Навык добавлен.');
     }
 
     public function edit(int $id)
@@ -62,10 +62,10 @@ class LineSkillController extends Controller
         ]);
 
         $validated['sort'] = $validated['sort'] ?? $skill->sort;
-        $skill->update($validated);
+        $skill->update($validated + ['is_placeholder' => false]);
 
         $line = WeaponLine::where('slug', $skill->branch->key)->first();
 
-        return redirect()->route('admin.weapon-lines.edit', $line?->id)->with('status', 'Skill updated.');
+        return redirect()->route('admin.weapon-lines.edit', $line?->id)->with('status', 'Навык сохранён.');
     }
 }

@@ -1,144 +1,42 @@
+@extends('layouts.admin')
 @php
-    $isEdit = isset($item);
-    $title = $isEdit ? 'Edit Armor' : 'Create Armor';
-    use Illuminate\Support\Str;
+    $item = $item ?? new \App\Models\ArmorItem;
+    $title = $item->exists ? $item->name : 'Новая броня';
+    $labels = fn (array $values, string $method) => collect($values)->mapWithKeys(fn ($v) => [$v => \App\Models\ArmorItem::$method($v)]);
 @endphp
-@extends('layouts.app')
 
 @section('content')
-    <div class="section-header">
-        <div class="eyebrow">Админка брони</div>
-        <h1>{{ $isEdit ? 'Редактировать броню' : 'Добавить броню' }}</h1>
-        <p>{{ $isEdit ? 'Обновите атрибуты предмета.' : 'Добавьте предмет брони: выберите материал и слот; медиа — опционально.' }}</p>
+<x-admin.head :title="$title" :back="route('admin.armor-items.index')" back-label="Броня" :public="$item->exists ? route('armor.show', $item->slug) : null" />
+<form class="form" method="POST" action="{{ $item->exists ? route('admin.armor-items.update', $item->id) : route('admin.armor-items.store') }}">
+    @csrf
+    @if($item->exists) @method('PUT') @endif
+    <x-field name="name" label="Название" :value="$item->name" maxlength="255" required />
+    <div class="form__pair">
+        <x-field name="material" label="Материал" :value="$item->material" :options="$labels(\App\Models\ArmorItem::MATERIALS, 'materialLabel')" required />
+        <x-field name="slot" label="Слот" :value="$item->slot" :options="$labels(\App\Models\ArmorItem::SLOTS, 'slotLabel')" required />
     </div>
+    <x-field name="slug" label="Адрес страницы" hint="Латиницей. Если оставить пустым, получится из названия." :value="$item->slug" maxlength="255" />
+    <x-field name="description" type="textarea" label="Описание" :value="$item->description" />
+    <x-field name="author_notes" type="textarea" rows="3" label="Заметки автора" :value="$item->author_notes" />
+    <x-field name="icon" label="Ссылка на иконку" hint="Показывается в каталоге и билдах." :value="$item->icon" maxlength="255" />
+    @if($item->icon)<img class="preview" src="{{ $item->icon }}" alt="Текущая иконка">@endif
+    <x-field name="image" label="Ссылка на картинку" hint="Нужна, только если нет иконки." :value="$item->image" maxlength="255" />
+    <x-admin.save :cancel="route('admin.armor-items.index')" />
+</form>
 
-    <form action="{{ $isEdit ? route('admin.armor-items.update', $item->id) : route('admin.armor-items.store') }}" method="POST" class="panel" style="margin-top: 18px;">
-        @csrf
-        @if($isEdit)
-            @method('PUT')
-        @endif
-
-        <div class="subtle-title">Базовые данные</div>
-        <div class="content-area" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 12px;">
-            <label class="card" style="display: grid; gap: 8px;">
-                <span class="meta">Название</span>
-                <input name="name" value="{{ old('name', $item->name ?? '') }}" required
-                       style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text);">
-                @error('name')<span class="muted" style="color: #fca5a5;">{{ $message }}</span>@enderror
-            </label>
-            <label class="card" style="display: grid; gap: 8px;">
-                <span class="meta">Slug</span>
-                <input name="slug" value="{{ old('slug', $item->slug ?? '') }}" placeholder="auto-generated if empty"
-                       style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text);">
-                @error('slug')<span class="muted" style="color: #fca5a5;">{{ $message }}</span>@enderror
-            </label>
-        </div>
-
-        <div class="subtle-title" style="margin-top: 16px;">Категория</div>
-        <div class="content-area" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 12px;">
-            <label class="card" style="display: grid; gap: 8px;">
-                <span class="meta">Материал</span>
-                <select name="material" required
-                        style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text);">
-                    @foreach(\App\Models\ArmorItem::MATERIALS as $material)
-                        <option value="{{ $material }}" @selected(old('material', $item->material ?? null) === $material)>{{ \App\Models\ArmorItem::materialLabel($material) }}</option>
-                    @endforeach
-                </select>
-                @error('material')<span class="muted" style="color: #fca5a5;">{{ $message }}</span>@enderror
-            </label>
-            <label class="card" style="display: grid; gap: 8px;">
-                <span class="meta">Слот</span>
-                <select name="slot" required
-                        style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text);">
-                    @foreach(\App\Models\ArmorItem::SLOTS as $slot)
-                        <option value="{{ $slot }}" @selected(old('slot', $item->slot ?? null) === $slot)>{{ \App\Models\ArmorItem::slotLabel($slot) }}</option>
-                    @endforeach
-                </select>
-                @error('slot')<span class="muted" style="color: #fca5a5;">{{ $message }}</span>@enderror
-            </label>
-        </div>
-
-        <div class="subtle-title" style="margin-top: 16px;">Изображения</div>
-        <div class="content-area" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 12px;">
-            <label class="card" style="display: grid; gap: 8px;">
-                <span class="meta">Image URL</span>
-                <input name="image" value="{{ old('image', $item->image ?? '') }}"
-                       style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text);">
-                @error('image')<span class="muted" style="color: #fca5a5;">{{ $message }}</span>@enderror
-                @if(old('image') || (!empty($item->image)))
-                    <div>
-                        <div class="meta">Preview</div>
-                        <img src="{{ old('image', $item->image ?? '') }}" alt="Preview" style="max-height: 180px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 10px 26px var(--shadow);">
-                    </div>
-                @endif
-            </label>
-            <label class="card" style="display: grid; gap: 8px;">
-                <span class="meta">Icon URL (список/превью)</span>
-                <input name="icon" value="{{ old('icon', $item->icon ?? '') }}"
-                       style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text);">
-                @error('icon')<span class="muted" style="color: #fca5a5;">{{ $message }}</span>@enderror
-                @if(!empty($item->icon))
-                    <div>
-                        <div class="meta">Preview</div>
-                        <img src="{{ $item->icon }}" alt="Icon preview" style="max-height: 96px; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 10px 26px var(--shadow);">
-                    </div>
-                @endif
-            </label>
-        </div>
-
-        <div class="subtle-title" style="margin-top: 16px;">Описание</div>
-        <div class="content-area" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 12px;">
-            <label class="card" style="display: grid; gap: 8px;">
-                <span class="meta">Author Notes</span>
-                <textarea name="author_notes" rows="3"
-                          style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text); resize: vertical;">{{ old('author_notes', $item->author_notes ?? '') }}</textarea>
-                @error('author_notes')<span class="muted" style="color: #fca5a5;">{{ $message }}</span>@enderror
-            </label>
-            <label class="card" style="display: grid; gap: 8px;">
-                <span class="meta">Description</span>
-                <textarea name="description" rows="4"
-                          style="padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text); resize: vertical;">{{ old('description', $item->description ?? '') }}</textarea>
-                @error('description')<span class="muted" style="color: #fca5a5;">{{ $message }}</span>@enderror
-            </label>
-        </div>
-
-        <div class="tags" style="margin-top: 16px;">
-            <button type="submit">{{ $isEdit ? 'Update' : 'Save' }}</button>
-            <a class="btn" href="{{ route('admin.armor-items.index') }}">Cancel</a>
-            @if($isEdit)
-                <a class="btn" href="{{ route('armor.show', $item->slug) }}">View public</a>
-            @endif
-        </div>
-    </form>
-
-    @if($isEdit)
-        <section class="panel" style="margin-top: 24px;">
-            <div class="subtle-title">Скиллы брони</div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px;">
-                <h2 style="margin: 0;">Умения и эффекты</h2>
-                <a class="btn" style="padding: 10px 14px; font-size: 13px;" href="{{ route('admin.armor-skills.create', $item->id) }}">+ Добавить скилл</a>
-            </div>
-            <div class="card-grid" style="margin-top: 12px;">
-                @forelse($item->armorSkills as $skill)
-                    <article class="card">
-                        <div class="meta">Навык</div>
-                        <h3 style="margin-top: 6px;">{{ $skill->name }}</h3>
-                        <p class="muted" style="margin-top: 6px;">
-                            {{ $skill->description ? Str::limit($skill->description, 100) : 'Описание пока не заполнено.' }}
-                        </p>
-                        <div class="tags" style="margin-top: 12px;">
-                            <a class="btn" style="padding: 8px 12px; font-size: 12px;" href="{{ route('admin.armor-skills.edit', $skill->id) }}">Редактировать</a>
-                            <form action="{{ route('admin.armor-skills.destroy', $skill->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this skill?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn" style="padding: 8px 12px; font-size: 12px; border-color: rgba(248,113,113,0.5); color: #fecaca; background: linear-gradient(140deg, rgba(248,113,113,0.16), rgba(16,23,35,0.9));">Удалить</button>
-                            </form>
-                        </div>
-                    </article>
-                @empty
-                    <p class="muted">Навыков пока нет. Добавьте первый.</p>
-                @endforelse
-            </div>
-        </section>
-    @endif
+@if($item->exists)
+<section class="stack">
+    <div class="section-row"><h2>Навыки</h2><a class="btn btn--quiet" href="{{ route('admin.armor-skills.create', $item->id) }}">Добавить навык</a></div>
+    <ul class="rows">
+        @forelse($item->armorSkills as $skill)
+            <li>
+                <div class="rows__main"><strong>{{ $skill->name }}</strong><p class="muted">{{ \Illuminate\Support\Str::limit($skill->description, 160) }}</p></div>
+                <x-admin.row-actions :name="$skill->name" :edit="route('admin.armor-skills.edit', $skill->id)" :destroy="route('admin.armor-skills.destroy', $skill->id)" />
+            </li>
+        @empty
+            <li class="muted">Навыков пока нет.</li>
+        @endforelse
+    </ul>
+</section>
+@endif
 @endsection

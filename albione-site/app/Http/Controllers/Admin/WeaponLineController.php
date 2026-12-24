@@ -65,7 +65,7 @@ class WeaponLineController extends Controller
             'description' => $line->description,
         ]);
 
-        return redirect()->route('admin.weapon-lines.index')->with('status', 'Weapon line created.');
+        return redirect()->route('admin.weapon-lines.index')->with('status', 'Ветка добавлена.');
     }
 
     public function edit(int $id)
@@ -112,7 +112,7 @@ class WeaponLineController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.weapon-lines.index')->with('status', 'Weapon line updated.');
+        return redirect()->route('admin.weapon-lines.index')->with('status', 'Ветка сохранена.');
     }
 
     public function destroy(int $id)
@@ -122,6 +122,6 @@ class WeaponLineController extends Controller
         $line->delete();
         $branch?->delete();
 
-        return redirect()->route('admin.weapon-lines.index')->with('status', 'Weapon line deleted.');
+        return redirect()->route('admin.weapon-lines.index')->with('status', 'Ветка удалена.');
     }
 }

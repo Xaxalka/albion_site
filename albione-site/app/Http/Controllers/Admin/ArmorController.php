@@ -47,7 +47,7 @@ class ArmorController extends Controller
 
         ArmorItem::create($validated);
 
-        return redirect()->route('admin.armor-items.index')->with('status', 'Armor item created.');
+        return redirect()->route('admin.armor-items.index')->with('status', 'Броня добавлена.');
     }
 
     public function edit(int $id)
@@ -76,7 +76,7 @@ class ArmorController extends Controller
 
         $item->update($validated);
 
-        return redirect()->route('admin.armor-items.index')->with('status', 'Armor item updated.');
+        return redirect()->route('admin.armor-items.index')->with('status', 'Броня сохранена.');
     }
 
     public function destroy(int $id)
@@ -84,6 +84,6 @@ class ArmorController extends Controller
         $item = ArmorItem::findOrFail($id);
         $item->delete();
 
-        return redirect()->route('admin.armor-items.index')->with('status', 'Armor item deleted.');
+        return redirect()->route('admin.armor-items.index')->with('status', 'Броня удалена.');
     }
 }

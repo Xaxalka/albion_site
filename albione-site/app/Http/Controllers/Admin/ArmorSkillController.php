@@ -39,7 +39,7 @@ class ArmorSkillController extends Controller
         $skill = $armor->armorSkills()->create($validated);
 
         return redirect()->route('admin.armor-items.edit', $armor->id)
-            ->with('status', 'Armor skill created successfully.');
+            ->with('status', 'Навык добавлен.');
     }
 
     public function update(Request $request, int $skillId)
@@ -55,7 +55,7 @@ class ArmorSkillController extends Controller
         $skill->update($validated);
 
         return redirect()->route('admin.armor-items.edit', $skill->armor_item_id)
-            ->with('status', 'Armor skill updated successfully.');
+            ->with('status', 'Навык сохранён.');
     }
 
     public function destroy(int $skillId)
@@ -66,6 +66,6 @@ class ArmorSkillController extends Controller
         $skill->delete();
 
         return redirect()->route('admin.armor-items.edit', $armorId)
-            ->with('status', 'Armor skill deleted successfully.');
+            ->with('status', 'Навык удалён.');
     }
 }

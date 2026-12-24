@@ -56,7 +56,7 @@ class WeaponController extends Controller
 
         Weapon::create(array_merge($validated, ['branch_id' => $branch->id]));
 
-        return redirect()->route('admin.weapons.index')->with('status', 'Weapon created.');
+        return redirect()->route('admin.weapons.index')->with('status', 'Оружие добавлено.');
     }
 
     public function edit(int $id)
@@ -92,7 +92,7 @@ class WeaponController extends Controller
 
         $weapon->update(array_merge($validated, ['branch_id' => $branch->id]));
 
-        return redirect()->route('admin.weapons.index')->with('status', 'Weapon updated.');
+        return redirect()->route('admin.weapons.index')->with('status', 'Оружие сохранено.');
     }
 
     public function destroy(int $id)
@@ -100,6 +100,6 @@ class WeaponController extends Controller
         $weapon = Weapon::findOrFail($id);
         $weapon->delete();
 
-        return redirect()->route('admin.weapons.index')->with('status', 'Weapon deleted.');
+        return redirect()->route('admin.weapons.index')->with('status', 'Оружие удалено.');
     }
 }

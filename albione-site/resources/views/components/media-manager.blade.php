@@ -1,558 +1,125 @@
 @props(['skillable', 'skillableType' => 'weapon-skill'])
-
-<div class="media-manager" x-data="mediaManager()">
-    <div class="media-upload-section">
-        <h4 class="section-title">Управление медиа</h4>
-        
-        <div class="upload-options">
-            <div class="upload-option">
-                <label class="upload-label">
-                    <input 
-                        type="file" 
-                        class="file-input"
-                        accept="image/png,image/jpeg,image/webp"
-                        @change="handleImageUpload"
-                    >
-                    <span class="upload-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                            <path d="M21 15l-5-5L5 21"></path>
-                        </svg>
-                        Загрузить изображение
-                    </span>
-                </label>
-                <p class="upload-hint">PNG, JPG, WebP (макс. 10 МБ)</p>
-            </div>
-
-            <div class="upload-option">
-                <label class="upload-label">
-                    <input 
-                        type="file" 
-                        class="file-input"
-                        accept="image/gif"
-                        @change="handleGifUpload"
-                    >
-                    <span class="upload-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                            <text x="6" y="16" font-size="8" font-weight="bold">GIF</text>
-                        </svg>
-                        Загрузить GIF
-                    </span>
-                </label>
-                <p class="upload-hint">GIF (макс. 20 МБ)</p>
-            </div>
-
-            <div class="upload-option">
-                <label class="upload-label">
-                    <input 
-                        type="file" 
-                        class="file-input"
-                        accept="video/mp4,video/webm,video/ogg"
-                        @change="handleVideoUpload"
-                    >
-                    <span class="upload-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="5 3 19 12 5 21"></polygon>
-                            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                        </svg>
-                        Загрузить видео
-                    </span>
-                </label>
-                <p class="upload-hint">MP4, WebM, OGG (макс. 50 МБ)</p>
-            </div>
-
-            <div class="upload-option">
-                <div class="upload-label" style="gap: 10px;">
-                    <input
-                        type="url"
-                        class="link-input"
-                        placeholder="https://... (GIF или YouTube)"
-                        x-model.trim="mediaUrl"
-                    >
-                    <div class="link-actions">
-                        <button type="button" class="upload-btn" @click="submitLink('gif')">Добавить GIF по ссылке</button>
-                        <button type="button" class="upload-btn" @click="submitLink('video')">Добавить YouTube</button>
-                    </div>
-                </div>
-                <p class="upload-hint">Ссылки: .gif или YouTube (youtu.be / youtube.com)</p>
-            </div>
+@php
+    $items = $skillable->media->map(fn ($item) => [
+        'id' => $item->id,
+        'type' => $item->type,
+        'original_name' => $item->original_name ?? $item->path,
+        'preview' => $item->previewUrl(),
+    ])->values();
+    $target = ['skillable_id' => $skillable->id, 'skillable_type' => $skillableType];
+@endphp
+<section class="stack" x-data="mediaManager({{ \Illuminate\Support\Js::from($items) }}, {{ \Illuminate\Support\Js::from($target) }})">
+    <h2>Картинки и видео</h2>
+    <div class="media-upload">
+        <div>
+            <label for="media-file">Файл</label>
+            <input id="media-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/ogg" @change="uploadFile($event)" :disabled="busy" aria-describedby="media-file-hint">
+            <p class="hint" id="media-file-hint">Картинка до 10 МБ, GIF до 20 МБ, видео до 50 МБ. Загрузится сразу.</p>
         </div>
-
-        <div x-show="uploading" class="upload-progress">
-            <div class="progress-bar">
-                <div class="progress-fill" :style="{ width: uploadProgress + '%' }"></div>
+        <form @submit.prevent="submitLink()">
+            <label for="media-link">Ссылка</label>
+            <div class="actions" style="flex-wrap:nowrap;">
+                <input id="media-link" type="url" x-model.trim="link" placeholder="YouTube или GIF" required>
+                <button type="submit" :disabled="busy">Добавить</button>
             </div>
-            <p class="progress-text"><span x-text="uploadProgress"></span>%</p>
-        </div>
-
-        <template x-if="uploadError">
-            <div class="upload-error" @click="uploadError = null">
-                <p x-text="uploadError"></p>
-                <button type="button" aria-label="Закрыть">✕</button>
-            </div>
-        </template>
-
-        <template x-if="uploadSuccess">
-            <div class="upload-success" @click="uploadSuccess = null">
-                <p>✓ Файл успешно загружен</p>
-                <button type="button" aria-label="Закрыть">✕</button>
-            </div>
-        </template>
+        </form>
     </div>
-
-    <div class="media-list-section">
-        <h4 class="section-title">Загруженные медиа</h4>
-        
-        <template x-if="media.length === 0">
-            <p class="empty-state">Нет загруженных медиа</p>
+    <p role="status" x-show="busy" x-cloak>Загружаю…</p>
+    <p class="error" role="alert" x-show="error" x-text="error" x-cloak></p>
+    <p class="muted" x-show="media.length === 0" x-cloak>Пока ничего не загружено.</p>
+    <ul class="media-list">
+        <template x-for="item in media" :key="item.id">
+            <li>
+                <template x-if="item.type !== 'video'"><img :src="item.preview" alt=""></template>
+                <span x-text="(item.type === 'video' ? 'Видео: ' : '') + item.original_name"></span>
+                <button type="button" class="link-button" @click="remove(item)" x-text="'Удалить'" :aria-label="'Удалить ' + item.original_name"></button>
+            </li>
         </template>
-
-        <div class="media-grid">
-            <template x-for="item in media" :key="item.id">
-                <div class="media-card">
-                    <div class="media-preview">
-                        <template x-if="item.type === 'image'">
-                            <img :src="item.preview" :alt="item.original_name" class="media-thumbnail">
-                        </template>
-                        <template x-if="item.type === 'gif'">
-                            <div>
-                                <div class="gif-badge">GIF</div>
-                                <img :src="item.preview" :alt="item.original_name" class="media-thumbnail">
-                            </div>
-                        </template>
-                        <template x-if="item.type === 'video'">
-                            <div class="video-badge">
-                                <svg viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2">
-                                    <polygon points="5 3 19 12 5 21"></polygon>
-                                </svg>
-                            </div>
-                        </template>
-                    </div>
-                    <div class="media-info">
-                        <p class="media-name" :title="item.original_name" x-text="truncate(item.original_name, 20)"></p>
-                        <p class="media-type" x-text="item.type"></p>
-                    </div>
-                    <button 
-                        type="button"
-                        class="media-delete"
-                        @click="deleteMedia(item.id)"
-                        aria-label="Удалить"
-                        title="Удалить"
-                    >
-                        🗑️
-                    </button>
-                </div>
-            </template>
-        </div>
-    </div>
-</div>
+    </ul>
+</section>
 
 <script>
 document.addEventListener('alpine:init', () => {
-    Alpine.data('mediaManager', () => ({
-        media: {{ \Illuminate\Support\Js::from($skillable->media->map(fn ($item) => ['id' => $item->id, 'type' => $item->type, 'original_name' => $item->original_name ?? $item->path, 'preview' => $item->previewUrl()])->values()) }},
-        uploading: false,
-        uploadProgress: 0,
-        uploadError: null,
-        uploadSuccess: false,
-        mediaUrl: '',
+    const limits = { image: 10, gif: 20, video: 50 };
 
-        async handleImageUpload(event) {
-            await this.uploadFile(event, 'image', 10);
-        },
+    Alpine.data('mediaManager', (media, target) => ({
+        media,
+        link: '',
+        busy: false,
+        error: '',
 
-        async handleGifUpload(event) {
-            await this.uploadFile(event, 'gif', 20);
-        },
-
-        async handleVideoUpload(event) {
-            await this.uploadFile(event, 'video', 50);
-        },
-
-        async uploadFile(event, type, maxMB) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            if (file.size > maxMB * 1024 * 1024) {
-                this.uploadError = `Файл слишком большой. Максимум: ${maxMB} МБ`;
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('type', type);
-            formData.append('skillable_id', '{{ $skillable->id }}');
-            formData.append('skillable_type', '{{ $skillableType }}');
-
-            this.uploading = true;
-            this.uploadError = null;
-            this.uploadSuccess = false;
+        async request(url, options) {
+            this.busy = true;
+            this.error = '';
 
             try {
-                const response = await fetch('/api/media/upload', {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                    }
-                });
-
-                if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.message || 'Ошибка загрузки');
-                }
-
-                const data = await response.json();
-                this.media.push(data);
-                this.uploadSuccess = true;
-                setTimeout(() => this.uploadSuccess = false, 3000);
-            } catch (error) {
-                this.uploadError = error.message;
-            } finally {
-                this.uploading = false;
-                this.uploadProgress = 0;
-                event.target.value = '';
-            }
-        },
-
-        async submitLink(type) {
-            const url = (this.mediaUrl || '').trim();
-            if (!url) {
-                this.uploadError = 'Введите ссылку';
-                return;
-            }
-
-            this.uploading = true;
-            this.uploadError = null;
-            this.uploadSuccess = false;
-
-            try {
-                const response = await fetch('/api/media/upload', {
-                    method: 'POST',
+                const response = await fetch(url, {
+                    ...options,
                     headers: {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        'Content-Type': 'application/json'
+                        ...options.headers,
                     },
-                    body: JSON.stringify({
-                        type,
-                        media_url: url,
-                        skillable_id: '{{ $skillable->id }}',
-                        skillable_type: '{{ $skillableType }}'
-                    })
                 });
+                const data = await response.json().catch(() => ({}));
 
                 if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.message || 'Ошибка добавления ссылки');
+                    throw new Error(response.status === 413 ? 'Сервер не принимает такой большой файл.' : data.message || 'Не получилось. Обновите страницу и попробуйте ещё раз.');
                 }
 
-                const data = await response.json();
-                this.media.push(data);
-                this.uploadSuccess = true;
-                this.mediaUrl = '';
-                setTimeout(() => this.uploadSuccess = false, 3000);
+                return data;
             } catch (error) {
-                this.uploadError = error.message;
+                this.error = error.message;
+
+                return null;
             } finally {
-                this.uploading = false;
-                this.uploadProgress = 0;
+                this.busy = false;
             }
         },
 
-        async deleteMedia(mediaId) {
-            if (!confirm('Вы уверены?')) return;
+        async uploadFile(event) {
+            const input = event.target;
+            const file = input.files[0];
+            if (!file) return;
 
-            try {
-                const response = await fetch(`/api/media/${mediaId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                    }
-                });
+            const type = file.type === 'image/gif' ? 'gif' : file.type.startsWith('video/') ? 'video' : 'image';
 
-                if (!response.ok) throw new Error('Ошибка удаления');
+            if (file.size > limits[type] * 1024 * 1024) {
+                this.error = `Файл слишком большой. Максимум ${limits[type]} МБ.`;
+                input.value = '';
+                return;
+            }
 
-                this.media = this.media.filter(item => item.id !== mediaId);
-            } catch (error) {
-                this.uploadError = 'Ошибка при удалении медиа';
+            const body = new FormData();
+            Object.entries({ ...target, type }).forEach(([key, value]) => body.append(key, value));
+            body.append('file', file);
+
+            const item = await this.request(@json(route('api.media.upload')), { method: 'POST', body });
+            input.value = '';
+            if (item) this.media.unshift(item);
+        },
+
+        async submitLink() {
+            const type = /youtu\.?be/i.test(this.link) ? 'video' : 'gif';
+            const item = await this.request(@json(route('api.media.upload')), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...target, type, media_url: this.link }),
+            });
+
+            if (item) {
+                this.media.unshift(item);
+                this.link = '';
             }
         },
 
-        truncate(str, length) {
-            return str.length > length ? str.substring(0, length) + '...' : str;
-        }
+        async remove(item) {
+            if (!confirm(`Удалить «${item.original_name}»?`)) return;
+
+            if (await this.request(`${@json(url('/api/media'))}/${item.id}`, { method: 'DELETE' })) {
+                this.media = this.media.filter((other) => other.id !== item.id);
+            }
+        },
     }));
 });
 </script>
-
-<style scoped>
-.media-manager {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 20px;
-}
-
-.link-input {
-    flex: 1 1 240px;
-    min-width: 220px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.03);
-    color: var(--text-primary);
-}
-
-.link-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.section-title {
-    margin: 0 0 16px 0;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-.media-upload-section {
-    margin-bottom: 30px;
-}
-
-.upload-options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
-}
-
-.upload-option {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.file-input {
-    display: none;
-}
-
-.upload-label {
-    cursor: pointer;
-}
-
-.upload-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 12px;
-    background: rgba(242, 200, 124, 0.1);
-    border: 2px dashed rgba(242, 200, 124, 0.3);
-    border-radius: 8px;
-    color: #f2c87c;
-    font-size: 12px;
-    font-weight: 500;
-    text-align: center;
-    transition: all 0.2s ease;
-}
-
-.upload-btn svg {
-    width: 24px;
-    height: 24px;
-}
-
-.upload-label:hover .upload-btn {
-    background: rgba(242, 200, 124, 0.2);
-    border-color: rgba(242, 200, 124, 0.5);
-}
-
-.upload-hint {
-    margin: 0;
-    font-size: 11px;
-    color: var(--text-tertiary);
-    text-align: center;
-}
-
-.upload-progress {
-    margin-top: 16px;
-}
-
-.progress-bar {
-    height: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 3px;
-    overflow: hidden;
-    margin-bottom: 8px;
-}
-
-.progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #f2c87c, #f2a440);
-    transition: width 0.3s ease;
-}
-
-.progress-text {
-    margin: 0;
-    font-size: 12px;
-    color: var(--text-secondary);
-    text-align: center;
-}
-
-.upload-error,
-.upload-success {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-radius: 8px;
-    margin-top: 12px;
-    cursor: pointer;
-    font-size: 13px;
-}
-
-.upload-error {
-    background: rgba(255, 82, 82, 0.1);
-    border: 1px solid rgba(255, 82, 82, 0.3);
-    color: #ff5252;
-}
-
-.upload-error button {
-    background: transparent;
-    border: none;
-    color: #ff5252;
-    cursor: pointer;
-    font-size: 18px;
-}
-
-.upload-success {
-    background: rgba(76, 175, 80, 0.1);
-    border: 1px solid rgba(76, 175, 80, 0.3);
-    color: #4caf50;
-}
-
-.upload-success button {
-    background: transparent;
-    border: none;
-    color: #4caf50;
-    cursor: pointer;
-    font-size: 18px;
-}
-
-.media-list-section {
-    margin-top: 30px;
-}
-
-.empty-state {
-    text-align: center;
-    padding: 20px;
-    color: var(--text-tertiary);
-    font-size: 13px;
-}
-
-.media-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 12px;
-}
-
-.media-card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    overflow: hidden;
-    transition: all 0.2s ease;
-}
-
-.media-card:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: var(--line-strong);
-}
-
-.media-preview {
-    position: relative;
-    width: 100%;
-    padding-top: 100%;
-    overflow: hidden;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.3);
-}
-
-.media-thumbnail {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.gif-badge,
-.video-badge {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    background: rgba(0, 0, 0, 0.7);
-    padding: 4px 6px;
-    border-radius: 4px;
-    font-size: 10px;
-    font-weight: bold;
-    color: white;
-    z-index: 1;
-}
-
-.video-badge {
-    padding: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.video-badge svg {
-    width: 12px;
-    height: 12px;
-}
-
-.media-info {
-    flex: 1;
-    min-width: 0;
-}
-
-.media-name {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.media-type {
-    margin: 0;
-    font-size: 11px;
-    color: var(--text-tertiary);
-    text-transform: uppercase;
-}
-
-.media-delete {
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font-size: 14px;
-    padding: 4px;
-    transition: opacity 0.2s ease;
-}
-
-.media-delete:hover {
-    opacity: 0.7;
-}
-</style>

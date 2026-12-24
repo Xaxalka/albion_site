@@ -12,28 +12,14 @@ class WeaponController extends Controller
 {
     public function index(Request $request)
     {
-        $weaponLineId = $request->filled('weapon_line_id')
-            ? $request->integer('weapon_line_id')
-            : null;
+        $lines = CatalogCache::remember('weapons.index', 10, fn () => WeaponLine::with(['weapons' => fn ($query) => $query->orderBy('name')])
+            ->has('weapons')
+            ->orderBy('name')
+            ->get());
 
-        $cacheKey = $weaponLineId
-            ? "weapons.index:line={$weaponLineId}"
-            : 'weapons.index:all';
+        $selectedLine = $lines->firstWhere('id', $request->integer('weapon_line_id'));
 
-        $data = CatalogCache::remember($cacheKey, 10, function () use ($weaponLineId) {
-            $query = Weapon::with(['weaponLine', 'branch.skills']);
-
-            if ($weaponLineId) {
-                $query->where('weapon_line_id', $weaponLineId);
-            }
-
-            return [
-                'weapons' => $query->orderBy('name')->get(),
-                'weaponLines' => WeaponLine::orderBy('name')->get(),
-            ];
-        });
-
-        return view('weapons.index', $data);
+        return view('weapons.index', compact('lines', 'selectedLine'));
     }
 
     public function show(string $slug, WeaponSkillService $weaponSkillService)
@@ -45,7 +31,8 @@ class WeaponController extends Controller
         });
 
         $skillGroups = $weaponSkillService->getBranchSkillsForWeapon($weapon->id);
+        $related = Weapon::where('weapon_line_id', $weapon->weapon_line_id)->whereKeyNot($weapon->id)->orderBy('name')->get();
 
-        return view('weapons.show', compact('weapon', 'skillGroups'));
+        return view('weapons.show', compact('weapon', 'skillGroups', 'related'));
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityController as AdminActivityController;
 use App\Http\Controllers\Admin\ArmorController as AdminArmorController;
 use App\Http\Controllers\Admin\ArmorSkillController as AdminArmorSkillController;
 use App\Http\Controllers\Admin\LineSkillController as AdminLineSkillController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuildController;
 use App\Http\Controllers\MobController;
 use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SkillMediaController;
 use App\Http\Controllers\WeaponController;
 use App\Http\Controllers\WeaponLineController;
@@ -48,6 +50,8 @@ Route::get('/', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/wiki', [WikiController::class, 'index'])->name('wiki');
 
+    Route::get('/search', SearchController::class)->name('search');
+    Route::get('/activities', [WikiController::class, 'activities'])->name('activities.index');
     Route::get('/mobs', [MobController::class, 'index'])->name('mobs.index');
     Route::get('/mobs/{slug}', [MobController::class, 'show'])->name('mobs.show');
     Route::get('/weapon-lines', [WeaponLineController::class, 'index'])->name('weapon-lines.index');
@@ -90,7 +94,7 @@ Route::middleware(['auth', 'admin'])
     ->where(['admin_key' => '[A-Za-z0-9]{40}'])
     ->name('admin.')
     ->group(function () {
-        Route::get('/', fn () => redirect()->route('admin.weapon-lines.index'))->name('dashboard');
+        Route::get('/', fn () => redirect()->route('admin.weapons.index'))->name('dashboard');
 
         Route::get('/weapon-lines', [AdminWeaponLineController::class, 'index'])->name('weapon-lines.index');
         Route::get('/weapon-lines/create', [AdminWeaponLineController::class, 'create'])->name('weapon-lines.create');
@@ -126,4 +130,6 @@ Route::middleware(['auth', 'admin'])
         Route::get('/armor-skills/{id}/edit', [AdminArmorSkillController::class, 'edit'])->name('armor-skills.edit');
         Route::put('/armor-skills/{id}', [AdminArmorSkillController::class, 'update'])->name('armor-skills.update');
         Route::delete('/armor-skills/{id}', [AdminArmorSkillController::class, 'destroy'])->name('armor-skills.destroy');
+
+        Route::resource('activities', AdminActivityController::class)->except('show')->parameters(['activities' => 'id'])->whereNumber('id');
     });
