@@ -1,6 +1,7 @@
 @extends('layouts.app')
-
 @php
+    $title = $mob->display_name;
+
     $formatValue = function ($value) {
         if ($value === null || $value === '') {
             return null;
@@ -46,41 +47,7 @@
         };
     };
 
-    $labelValue = function (?string $value): ?string {
-        if (! filled($value)) {
-            return null;
-        }
-
-        $value = (string) $value;
-        $locale = app()->getLocale();
-
-        $map = [
-            'MORGANA' => ['en' => 'Morgana', 'ru' => 'Моргана'],
-            'HERETIC' => ['en' => 'Heretic', 'ru' => 'Еретики'],
-            'UNDEAD' => ['en' => 'Undead', 'ru' => 'Нежить'],
-            'KEEPER' => ['en' => 'Keeper', 'ru' => 'Хранители'],
-            'DEMON' => ['en' => 'Demon', 'ru' => 'Демоны'],
-            'AVALONIAN' => ['en' => 'Avalonian', 'ru' => 'Авалонцы'],
-            'hostile' => ['en' => 'Hostile', 'ru' => 'Агрессивный'],
-            'neutral' => ['en' => 'Neutral', 'ru' => 'Нейтральный'],
-            'melee' => ['en' => 'Melee', 'ru' => 'Ближний бой'],
-            'magic' => ['en' => 'Magic', 'ru' => 'Магия'],
-            'ranged' => ['en' => 'Ranged', 'ru' => 'Дальний бой'],
-            'normal' => ['en' => 'Normal', 'ru' => 'Обычный'],
-            'standard' => ['en' => 'Standard', 'ru' => 'Стандартный'],
-            'veteran' => ['en' => 'Veteran', 'ru' => 'Ветеран'],
-            'elite' => ['en' => 'Elite', 'ru' => 'Элитный'],
-            'boss' => ['en' => 'Boss', 'ru' => 'Босс'],
-            'miniboss' => ['en' => 'Miniboss', 'ru' => 'Мини-босс'],
-            'none' => ['en' => 'None', 'ru' => 'Нет'],
-        ];
-
-        if (isset($map[$value])) {
-            return $map[$value][$locale] ?? $map[$value]['en'];
-        }
-
-        return \Illuminate\Support\Str::headline(str_replace('_', ' ', $value));
-    };
+    $labelValue = fn (?string $value) => \App\Support\GameLabel::of($value);
 
     $humanizeTechnicalName = function (?string $value) use ($labelValue): ?string {
         if (! filled($value)) {
@@ -98,32 +65,6 @@
         return $labelValue($clean);
     };
 
-    $mobDescription = (function () use ($mob, $labelValue) {
-        $parts = [];
-
-        if ($mob->tier) {
-            $parts[] = app()->getLocale() === 'ru' ? "Тир {$mob->tier}" : "Tier {$mob->tier}";
-        }
-
-        if ($mob->faction) {
-            $parts[] = (app()->getLocale() === 'ru' ? 'Фракция ' : 'Faction ').$labelValue($mob->faction);
-        }
-
-        if ($mob->attack_type) {
-            $parts[] = (app()->getLocale() === 'ru' ? 'Тип атаки ' : 'Attack type ').$labelValue($mob->attack_type);
-        }
-
-        if ($mob->danger_state) {
-            $parts[] = (app()->getLocale() === 'ru' ? 'Опасность ' : 'Danger ').$labelValue($mob->danger_state);
-        }
-
-        if ($parts === []) {
-            return null;
-        }
-
-        return implode(', ', $parts).'.';
-    })();
-
     $entryTypeLabel = function (string $type): string {
         return match ($type) {
             'Harvestable' => app()->getLocale() === 'ru' ? 'Ресурс / сбор' : 'Harvest',
@@ -135,7 +76,7 @@
 
     $humanizeDropName = function (?string $value): string {
         if (! filled($value)) {
-            return 'n/a';
+            return '—';
         }
 
         $locale = app()->getLocale();
@@ -231,7 +172,7 @@
         }
 
         if ($entry->chance === null || $entry->chance === '') {
-            return 'n/a';
+            return '—';
         }
 
         $rawChance = (float) $entry->chance;
@@ -281,194 +222,76 @@
 @endphp
 
 @section('content')
-    <section class="section-header">
-        <span class="eyebrow">{{ $mob->tier ? 'T'.$mob->tier : __('ui.mobs.title') }}</span>
-        <h1>{{ $mob->display_name }}</h1>
-        <p>{{ $mobDescription ?: $mob->display_description ?: __('ui.mobs.description_missing') }}</p>
-        <div class="tags">
-            <a class="btn" href="{{ route('mobs.index') }}">{{ __('ui.actions.back_to_mobs') }}</a>
-            @if($mob->faction)
-                <span class="chip">{{ __('ui.mobs.faction') }}: {{ $labelValue($mob->faction) }}</span>
-            @endif
-            @if($mob->attack_type)
-                <span class="chip">{{ __('ui.mobs.attack_type') }}: {{ $labelValue($mob->attack_type) }}</span>
-            @endif
-            @if($mob->danger_state)
-                <span class="chip">{{ __('ui.mobs.danger_state') }}: {{ $labelValue($mob->danger_state) }}</span>
-            @endif
-        </div>
-    </section>
+<header class="page-head">
+    <p><a href="{{ route('mobs.index') }}">{{ __('ui.actions.back_to_mobs') }}</a></p>
+    <h1>{{ $mob->display_name }}</h1>
+    <div class="actions">
+        <x-tier :tier="$mob->tier" />
+        <span>{{ collect([$mob->faction, $mob->attack_type, $mob->danger_state])->map($labelValue)->filter()->implode(', ') }}</span>
+    </div>
+</header>
 
-    <section class="card-grid">
-        <article class="panel">
-            <div class="section-header">
-                <span class="eyebrow">{{ __('ui.mobs.general') }}</span>
-                <h2>{{ __('ui.mobs.overview') }}</h2>
-            </div>
-            <div class="mob-overview-grid">
-                <div class="overview-item">
-                    <span class="subtle-title">ID</span>
-                    <strong>{{ $mob->unique_name }}</strong>
-                </div>
-                @if($mob->npc_hostility)
-                    <div class="overview-item">
-                        <span class="subtle-title">{{ app()->getLocale() === 'ru' ? 'Поведение' : 'Hostility' }}</span>
-                        <strong>{{ $labelValue($mob->npc_hostility) }}</strong>
-                    </div>
-                @endif
-                @if($mob->category)
-                    <div class="overview-item">
-                        <span class="subtle-title">{{ app()->getLocale() === 'ru' ? 'Категория' : 'Category' }}</span>
-                        <strong>{{ $labelValue($mob->category) }}</strong>
-                    </div>
-                @endif
-                @if($mob->prefab)
-                    <div class="overview-item">
-                        <span class="subtle-title">{{ app()->getLocale() === 'ru' ? 'Модель' : 'Model' }}</span>
-                        <strong>{{ $humanizeTechnicalName($mob->prefab) }}</strong>
-                    </div>
-                @endif
-                @if($mob->avatar)
-                    <div class="overview-item">
-                        <span class="subtle-title">{{ app()->getLocale() === 'ru' ? 'Архетип' : 'Archetype' }}</span>
-                        <strong>{{ $humanizeTechnicalName($mob->avatar) }}</strong>
-                    </div>
-                @endif
-            </div>
-        </article>
-
-        <article class="panel">
-            <div class="section-header">
-                <span class="eyebrow">{{ __('ui.mobs.stats') }}</span>
-                <h2>{{ __('ui.mobs.general') }}</h2>
-            </div>
-            <div class="stats-grid">
-                @foreach($generalStats as $key => $value)
-                    @continue($value === null)
-                    <div class="stat-tile">
-                        <span class="subtle-title">{{ __('ui.mobs.stats_labels.'.$key) }}</span>
-                        <strong>{{ $formatValue($value) }}</strong>
-                    </div>
-                @endforeach
-            </div>
-        </article>
-
-        <article class="panel">
-            <div class="section-header">
-                <span class="eyebrow">{{ __('ui.mobs.combat') }}</span>
-                <h2>{{ __('ui.mobs.combat') }}</h2>
-            </div>
-            <div class="stats-grid">
-                @foreach($combatStats as $key => $value)
-                    @continue($value === null)
-                    <div class="stat-tile">
-                        <span class="subtle-title">{{ __('ui.mobs.stats_labels.'.$key) }}</span>
-                        <strong>{{ $formatValue($value) }}</strong>
-                    </div>
-                @endforeach
-            </div>
-        </article>
-    </section>
-
-    <section class="panel">
-        <div class="section-header">
-            <span class="eyebrow">{{ __('ui.mobs.spells') }}</span>
-            <h2>{{ __('ui.mobs.spells') }}</h2>
-        </div>
-
-        @if($mob->spells->isEmpty())
-            <p>{{ __('ui.mobs.no_spells') }}</p>
-        @else
-            <div class="card-grid">
-                @foreach($mob->spells as $spell)
-                    <article class="card">
-                        <div class="section-header" style="position:relative;z-index:1;">
-                            <span class="eyebrow">{{ $phaseLabel($spell->phase) }}</span>
-                            <h3>{{ $spell->display_name }}</h3>
-                            <p>{{ __('ui.mobs.target') }}: {{ $spell->target ?: 'n/a' }}</p>
-                        </div>
-
-                        @if($spell->display_saytext)
-                            <div class="alert" style="margin-top:12px;position:relative;z-index:1;">
-                                <strong>{{ __('ui.mobs.saytext') }}:</strong> {{ $spell->display_saytext }}
-                            </div>
-                        @endif
-                    </article>
-                @endforeach
-            </div>
+<section class="stack">
+    <h2>{{ __('ui.mobs.stats') }}</h2>
+    <dl class="facts">
+        @foreach($generalStats + $combatStats as $key => $value)
+            @continue($value === null)
+            <div><dt>{{ __('ui.mobs.stats_labels.'.$key) }}</dt><dd>{{ $formatValue($value) }}</dd></div>
+        @endforeach
+        @if($mob->npc_hostility)
+            <div><dt>{{ __('ui.mobs.behavior') }}</dt><dd>{{ $labelValue($mob->npc_hostility) }}</dd></div>
         @endif
-    </section>
+        <div><dt>ID</dt><dd>{{ $mob->unique_name }}</dd></div>
+    </dl>
+</section>
 
-    <section class="panel">
-        <div class="section-header">
-            <span class="eyebrow">{{ __('ui.mobs.loot') }}</span>
-            <h2>{{ __('ui.mobs.loot') }}</h2>
-        </div>
+<section class="stack">
+    <h2>{{ __('ui.mobs.spells') }}</h2>
+    @if($mob->spells->isEmpty())
+        <p class="muted">{{ __('ui.mobs.no_spells') }}</p>
+    @else
+        <ul class="rows">
+            @foreach($mob->spells as $spell)
+                <li>
+                    <div class="rows__main">
+                        <strong>{{ $spell->display_name }}</strong>
+                        @if($spell->display_saytext)<p class="muted">«{{ $spell->display_saytext }}»</p>@endif
+                    </div>
+                    <span class="muted">{{ $phaseLabel($spell->phase) }}</span>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+</section>
 
-        @if($mob->lootEntries->isEmpty())
-            <p>{{ __('ui.mobs.no_loot') }}</p>
-        @else
-            <table class="table">
-                <thead>
-                <tr>
-                    <th>{{ __('ui.mobs.entry_type') }}</th>
+<section class="stack">
+    <h2>{{ __('ui.mobs.loot') }}</h2>
+    @if($mob->lootEntries->isEmpty())
+        <p class="muted">{{ __('ui.mobs.no_loot') }}</p>
+    @else
+        <div class="table-scroll">
+            <table>
+                <thead><tr>
                     <th>{{ __('ui.mobs.reference') }}</th>
-                    <th>{{ __('ui.mobs.chance') }}</th>
-                    <th>{{ __('ui.mobs.amount') }}</th>
-                </tr>
-                </thead>
+                    <th class="hide-small">{{ __('ui.mobs.entry_type') }}</th>
+                    <th class="num">{{ __('ui.mobs.amount') }}</th>
+                    <th class="num">{{ __('ui.mobs.chance') }}</th>
+                </tr></thead>
                 <tbody>
                 @foreach($mob->lootEntries as $entry)
                     <tr>
-                        <td>{{ $entryTypeLabel($entry->entry_type) }}</td>
                         <td>
-                            <div>{{ $humanizeDropName($entry->reference_name) }}</div>
-                            @if($lootSummary($entry))
-                                <div class="meta">{{ $lootSummary($entry) }}</div>
-                            @endif
+                            {{ $humanizeDropName($entry->reference_name) }}
+                            @if($summary = $lootSummary($entry))<div class="muted">{{ $summary }}</div>@endif
                         </td>
-                        <td>{{ $chanceLabel($entry) }}</td>
-                        <td>
-                            @if($entry->amount)
-                                {{ $entry->amount }}
-                            @elseif($entry->tier)
-                                T{{ $entry->tier }}
-                            @else
-                                n/a
-                            @endif
-                        </td>
+                        <td class="hide-small">{{ $entryTypeLabel($entry->entry_type) }}</td>
+                        <td class="num">{{ $entry->amount ?: ($entry->tier ? 'T'.$entry->tier : '—') }}</td>
+                        <td class="num">{{ $chanceLabel($entry) }}</td>
                     </tr>
                 @endforeach
                 </tbody>
             </table>
-        @endif
-    </section>
+        </div>
+    @endif
+</section>
 @endsection
-
-@push('styles')
-    <style>
-        .mob-overview-grid,
-        .stats-grid {
-            display: grid;
-            gap: 12px;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        }
-
-        .overview-item,
-        .stat-tile {
-            display: grid;
-            gap: 8px;
-            padding: 14px;
-            border-radius: 14px;
-            border: 1px solid var(--line);
-            background: rgba(255, 255, 255, 0.03);
-        }
-
-        .overview-item strong,
-        .stat-tile strong {
-            color: #fff;
-            font-size: 16px;
-            line-height: 1.4;
-        }
-    </style>
-@endpush

@@ -1,90 +1,50 @@
 @extends('layouts.app')
 @php
     $title = __('ui.armor.title');
+    $label = \App\Models\ArmorItem::class;
 @endphp
 
 @section('content')
-<div class="section-header">
-    <div class="eyebrow">{{ __('ui.catalog.label') }}</div>
-    <h1>{{ __('ui.armor.page_title') }}</h1>
-    <p>{{ __('ui.armor.intro') }}</p>
+<header class="page-head"><h1>{{ __('ui.armor.title') }}</h1></header>
+
+<div class="filters">
+    <nav class="filter" aria-label="{{ __('ui.armor.material') }}">
+        <span class="filter__name">{{ __('ui.armor.material') }}</span>
+        <a href="{{ route('armor.index', array_filter(['slot' => $selectedSlot])) }}" @unless($selectedMaterial) aria-current="true" @endunless>{{ __('ui.armor.all') }}</a>
+        @foreach($label::MATERIALS as $material)
+            <a href="{{ route('armor.index', array_filter(['material' => $material, 'slot' => $selectedSlot])) }}" @if($selectedMaterial === $material) aria-current="true" @endif>{{ $label::materialLabel($material) }}</a>
+        @endforeach
+    </nav>
+    <nav class="filter" aria-label="{{ __('ui.armor.slot') }}">
+        <span class="filter__name">{{ __('ui.armor.slot') }}</span>
+        <a href="{{ route('armor.index', array_filter(['material' => $selectedMaterial])) }}" @unless($selectedSlot) aria-current="true" @endunless>{{ __('ui.armor.all') }}</a>
+        @foreach(['head', 'chest', 'feet'] as $slot)
+            <a href="{{ route('armor.index', array_filter(['material' => $selectedMaterial, 'slot' => $slot])) }}" @if($selectedSlot === $slot) aria-current="true" @endif>{{ $label::slotLabel($slot) }}</a>
+        @endforeach
+    </nav>
 </div>
 
-<div class="content-area" style="grid-template-columns: 1fr; gap: 16px;">
-    <aside class="panel">
-        <div class="subtle-title">{{ __('ui.catalog.filter') }}</div>
-        <form method="GET" action="{{ route('armor.index') }}">
-            <div>
-                <label>{{ __('ui.armor.material') }}</label>
-                <select name="material">
-                    <option value="">{{ __('ui.armor.all') }}</option>
-                    @foreach(\App\Models\ArmorItem::MATERIALS as $material)
-                        <option value="{{ $material }}" @selected(($selectedMaterial ?? null) === $material)>{{ \App\Models\ArmorItem::materialLabel($material) }}</option>
+@if($items->isEmpty())
+    <p class="muted">{{ __('ui.armor.empty_category') }}</p>
+@else
+<div>
+    @foreach($materialsToShow as $material)
+        @foreach(['head', 'chest', 'feet'] as $slot)
+            @php($pieces = $itemsByMaterialSlot[$material][$slot] ?? collect())
+            @continue($pieces->isEmpty())
+            <section class="rack">
+                <div>
+                    <h2>{{ $label::pieceLabel($material, $slot) }}</h2>
+                    <p class="muted">{{ $label::materialLabel($material) }}</p>
+                </div>
+                <div class="inventory">
+                    @foreach($pieces as $item)
+                        <x-slot-item :name="$item->display_name" :url="route('armor.show', $item->slug)" :icon="$item->icon ?: $item->image" />
                     @endforeach
-                </select>
-            </div>
-            <div>
-                <label>{{ __('ui.armor.slot') }}</label>
-                <select name="slot">
-                    <option value="">{{ __('ui.armor.all') }}</option>
-                    @foreach(\App\Models\ArmorItem::SLOTS as $slot)
-                        <option value="{{ $slot }}" @selected(($selectedSlot ?? null) === $slot)>{{ \App\Models\ArmorItem::slotLabel($slot) }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div style="display:flex; gap:10px; flex-wrap: wrap;">
-                <button type="submit">{{ __('ui.actions.apply') }}</button>
-                <a class="btn" href="{{ route('armor.index') }}">{{ __('ui.actions.reset') }}</a>
-            </div>
-        </form>
-        <div class="panel" style="margin-top:12px; padding:12px 14px;">
-            <p class="subtle-title">{{ __('ui.catalog.summary') }}</p>
-            <p class="muted" style="margin-top:6px;">{{ __('ui.armor.found', ['count' => $items->count()]) }}</p>
-        </div>
-    </aside>
-
-    <section class="content-area" style="gap:14px;">
-        @forelse($materialsToShow as $material)
-            <div class="panel">
-                <div class="subtle-title">{{ __('ui.armor.armor_type') }}</div>
-                <h2 style="margin-top:6px;">{{ \App\Models\ArmorItem::materialLabel($material) }}</h2>
-            </div>
-
-            <div class="content-area" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
-                @foreach($slotsToShow as $slot)
-                    @php
-                        $slotItems = ($itemsByMaterialSlot[$material][$slot] ?? collect());
-                    @endphp
-                    <div class="card">
-                        <div class="meta">{{ \App\Models\ArmorItem::slotLabel($slot) }}</div>
-                        <h3 style="margin-top:6px;">{{ \App\Models\ArmorItem::pieceLabel($material, $slot) }}</h3>
-                        <div class="tags" style="margin-top:10px;">
-                            <span class="chip">{{ \App\Models\ArmorItem::materialLabel($material) }}</span>
-                            <span class="chip">{{ \App\Models\ArmorItem::slotLabel($slot) }}</span>
-                        </div>
-
-                        <div style="margin-top:12px; display:grid; gap:10px;">
-                            @forelse($slotItems as $item)
-                                <div class="panel" style="padding:12px 14px;">
-                                    <div style="display:flex; justify-content: space-between; gap:12px; align-items: baseline; flex-wrap: wrap;">
-                                        <a href="{{ route('armor.show', $item->slug) }}" style="color:inherit; text-decoration:none; font-weight:700;">{{ $item->display_name }}</a>
-                                    </div>
-                                    @if($item->description)
-                                        <p class="muted" style="margin-top:6px;">{{ \Illuminate\Support\Str::limit($item->display_description, 140) }}</p>
-                                    @endif
-                                </div>
-                            @empty
-                                <p class="muted">{{ __('ui.armor.empty_category') }}</p>
-                            @endforelse
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        @empty
-            <div class="panel">
-                <p class="muted">{{ __('ui.armor.empty_all') }}</p>
-            </div>
-        @endforelse
-    </section>
+                </div>
+            </section>
+        @endforeach
+    @endforeach
 </div>
+@endif
 @endsection

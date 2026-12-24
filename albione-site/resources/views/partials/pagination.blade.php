@@ -1,19 +1,13 @@
 @if($paginator->hasPages())
-    <nav class="tags" aria-label="{{ __('ui.pagination.label') }}">
-        @if($paginator->previousPageUrl())
-            <a class="btn" rel="prev" href="{{ $paginator->previousPageUrl() }}" aria-label="{{ __('ui.pagination.previous') }}">←</a>
-        @endif
-        @foreach($paginator->linkCollection()->slice(1, -1) as $link)
+    <nav class="filter" aria-label="{{ __('ui.pagination.label') }}">
+        @if($paginator->previousPageUrl())<a rel="prev" href="{{ $paginator->previousPageUrl() }}">{{ __('ui.pagination.previous') }}</a>@endif
+        @foreach($paginator->onEachSide(1)->linkCollection()->slice(1, -1) as $link)
             @if($link['url'] === null)
-                <span class="chip">…</span>
-            @elseif($link['active'])
-                <span class="btn" aria-current="page" style="border-color:var(--gold-strong);">{{ $link['label'] }}</span>
+                <span>…</span>
             @else
-                <a class="btn" href="{{ $link['url'] }}">{{ $link['label'] }}</a>
+                <a href="{{ $link['url'] }}" @if($link['active']) aria-current="page" @endif>{{ $link['label'] }}</a>
             @endif
         @endforeach
-        @if($paginator->nextPageUrl())
-            <a class="btn" rel="next" href="{{ $paginator->nextPageUrl() }}" aria-label="{{ __('ui.pagination.next') }}">→</a>
-        @endif
+        @if($paginator->nextPageUrl())<a rel="next" href="{{ $paginator->nextPageUrl() }}">{{ __('ui.pagination.next') }}</a>@endif
     </nav>
 @endif

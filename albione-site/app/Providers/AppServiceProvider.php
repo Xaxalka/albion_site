@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Models\Activity;
 use App\Models\ArmorItem;
 use App\Models\ArmorSkill;
 use App\Models\Branch;
@@ -49,7 +50,7 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinutes(15, 10)->by($request->ip());
         });
 
-        foreach ([ArmorItem::class, ArmorSkill::class, Branch::class, Mob::class, Skill::class, SkillMedia::class, Weapon::class, WeaponLine::class, WeaponSkill::class] as $model) {
+        foreach ([Activity::class, ArmorItem::class, ArmorSkill::class, Branch::class, Mob::class, Skill::class, SkillMedia::class, Weapon::class, WeaponLine::class, WeaponSkill::class] as $model) {
             $model::saved(fn () => CatalogCache::invalidate());
             $model::deleted(fn () => CatalogCache::invalidate());
         }

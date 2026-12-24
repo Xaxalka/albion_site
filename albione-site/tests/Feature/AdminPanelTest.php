@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Models\Activity;
 use App\Models\ArmorItem;
+use App\Models\Skill;
 use App\Models\SkillMedia;
 use App\Models\User;
 use App\Models\Weapon;
@@ -32,6 +34,7 @@ test('every admin page opens', function (string $path) {
 })->with([
     'weapon-lines', 'weapon-lines/create', 'weapon-lines/1/edit', 'weapon-lines/1/skills/create', 'line-skills/1/edit',
     'weapons', 'weapons/create', 'weapons/1/edit', 'weapons/1/skill',
+    'activities', 'activities/create', 'activities/1/edit',
     'armor', 'armor/create', 'armor/{armor}/edit', 'armor/{armor}/skills/create', 'armor-skills/{skill}/edit',
 ]);
 
@@ -123,4 +126,24 @@ test('production never gets the local admin accounts', function () {
 
     expect(User::pluck('email')->all())->toBe(['owner@example.com']);
     expect(User::first()->isAdmin())->toBeTrue();
+});
+
+test('an administrator manages activities', function () {
+    asAdmin($this)->post("/admin/{$this->key}/activities", ['name' => 'Arena', 'image' => 'javascript:alert(1)'])->assertSessionHasErrors('image');
+    $this->post("/admin/{$this->key}/activities", ['name' => 'Arena'])->assertSessionHasNoErrors();
+    $this->get('/activities')->assertSee('Arena');
+
+    $id = Activity::where('name', 'Arena')->value('id');
+    $this->put("/admin/{$this->key}/activities/{$id}", ['name' => 'Crystal Arena'])->assertRedirect();
+    $this->get('/activities')->assertSee('Crystal Arena');
+    $this->delete("/admin/{$this->key}/activities/{$id}")->assertRedirect();
+    $this->assertDatabaseMissing('activities', ['id' => $id]);
+});
+
+test('a filled placeholder skill appears on the site', function () {
+    $skill = Skill::where('is_placeholder', true)->firstOrFail();
+    $line = $skill->branch->key;
+    asAdmin($this)->put("/admin/{$this->key}/line-skills/{$skill->id}", ['slot' => $skill->slot, 'name' => 'New Shiny Skill'])->assertRedirect();
+
+    $this->get("/weapon-lines/{$line}")->assertSee('New Shiny Skill');
 });

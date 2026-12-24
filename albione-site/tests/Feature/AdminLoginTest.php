@@ -65,7 +65,7 @@ test('admin panel requires current session access key', function () {
     $dashboardResponse = $this->get($adminUrl);
 
     $dashboardResponse->assertRedirect();
-    expect($dashboardResponse->headers->get('Location'))->toMatch('#/admin/[A-Za-z0-9]{40}/weapon-lines$#');
+    expect($dashboardResponse->headers->get('Location'))->toMatch('#/admin/[A-Za-z0-9]{40}/weapons$#');
     $this->get($dashboardResponse->headers->get('Location'))->assertOk();
     $this->get('/admin/'.str_repeat('a', 40))->assertNotFound();
 });

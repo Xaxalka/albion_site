@@ -41,7 +41,7 @@ class WeaponSkillController extends Controller
 
         $this->storeMediaIfPresent($skill, $request);
 
-        return redirect()->route('admin.weapons.edit', $weapon->id)->with('status', 'Unique E skill saved.');
+        return redirect()->route('admin.weapons.edit', $weapon->id)->with('status', 'Навык E сохранён.');
     }
 
     /**

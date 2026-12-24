@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Activity;
 use App\Models\ArmorItem;
 use App\Models\User;
 use App\Models\Weapon;
@@ -27,6 +28,10 @@ class DatabaseSeeder extends Seeder
         // Sample catalogue for an empty database; never mixed into imported data
         if (Weapon::doesntExist() && ArmorItem::doesntExist()) {
             $this->call([WeaponSeeder::class, ArmorSeeder::class]);
+        }
+
+        if (Activity::doesntExist()) {
+            $this->call(ActivitySeeder::class);
         }
 
         $this->call(BranchSkillPlaceholderSeeder::class);

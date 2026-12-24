@@ -1,50 +1,32 @@
-@php($title = $line->display_name . ' — ' . __('ui.weapons.line'))
 @extends('layouts.app')
+@php($title = $line->display_name)
+@php($skills = collect($skillGroups)->map(fn ($group) => $group->reject->is_placeholder))
 
 @section('content')
-<div class="section-header">
-    <div class="eyebrow">{{ __('ui.weapons.line') }}</div>
+<header class="page-head">
+    <p><a href="{{ route('weapons.index') }}">{{ __('ui.weapons.title') }}</a></p>
     <h1>{{ $line->display_name }}</h1>
-    <p>{{ $line->display_description }}</p>
-    <div class="tags">
-        <a class="btn" href="{{ route('weapon-lines.index') }}">← {{ app()->getLocale() === 'ru' ? 'Вернуться к линиям' : 'Back to lines' }}</a>
-    </div>
+    @if($line->display_description)<p class="prose">{{ $line->display_description }}</p>@endif
+</header>
+
+<div class="inventory">
+    @foreach($line->weapons as $weapon)
+        <x-slot-item :name="$weapon->display_name" :url="route('weapons.show', $weapon->slug)" :icon="$weapon->icon ?: $weapon->image" />
+    @endforeach
 </div>
 
-<section class="panel">
-    <div class="subtle-title">{{ app()->getLocale() === 'ru' ? 'Общие навыки' : 'Shared skills' }}</div>
-    <h2 style="margin-top:6px;">Q / W / E</h2>
-    <div class="card-grid" style="margin-top:12px;">
-        @foreach(['Q','W','E'] as $slot)
-            <article class="card">
-                <div class="meta">{{ $slot }}</div>
-                @forelse($skillGroups[$slot] as $skill)
-                    <div style="margin-top:8px;">
-                        <h3>{{ $skill->name }}</h3>
-                        <p style="margin-top:6px;">{{ $skill->description }}</p>
-                    </div>
-                @empty
-                    <p class="muted">{{ app()->getLocale() === 'ru' ? 'Нет навыков.' : 'No skills.' }}</p>
-                @endforelse
-            </article>
-        @endforeach
-    </div>
-</section>
-
-<section class="panel">
-    <div class="subtle-title">{{ app()->getLocale() === 'ru' ? 'Оружие в линии' : 'Weapons in this line' }}</div>
-    <h2 style="margin-top:6px;">{{ $line->weapons->count() }} {{ app()->getLocale() === 'ru' ? 'предметов' : 'items' }}</h2>
-    <div class="card-grid" style="margin-top:12px;">
-        @forelse($line->weapons as $weapon)
-            <article class="card">
-                <h3 style="margin-top:10px;">
-                    <a href="{{ route('weapons.show', $weapon->slug) }}" style="color:inherit; text-decoration:none;">{{ $weapon->display_name }}</a>
-                </h3>
-                <p style="margin-top:6px;">{{ $weapon->display_description }}</p>
-            </article>
-        @empty
-            <p class="muted">{{ app()->getLocale() === 'ru' ? 'В этой линии пока нет оружия.' : 'No weapons in this line yet.' }}</p>
-        @endforelse
-    </div>
+<section class="stack">
+    <h2>{{ __('ui.weapons.line_skills') }}</h2>
+    @if($skills->flatten()->isEmpty())
+        <p class="muted">{{ __('ui.weapons.no_skills') }}</p>
+    @else
+        <div>
+            @foreach($skills as $slot => $group)
+                @foreach($group as $skill)
+                    <x-skill :key="$slot" :name="$skill->name" :description="$skill->description" :icon="$skill->icon" />
+                @endforeach
+            @endforeach
+        </div>
+    @endif
 </section>
 @endsection
