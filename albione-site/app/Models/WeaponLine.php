@@ -9,16 +9,12 @@ class WeaponLine extends Model
 {
     use HasFactory;
 
-    public const ALLOWED_NAMES = [
-        'Warrior Weapons',
-        'Hunter Weapons',
-        'Mage Weapons',
-    ];
-
     protected $fillable = [
         'name',
+        'name_ru',
         'slug',
         'description',
+        'description_ru',
     ];
 
     public function weapons()
@@ -29,5 +25,28 @@ class WeaponLine extends Model
     public function lineSkills()
     {
         return $this->hasMany(LineSkill::class);
+    }
+
+    public function branch()
+    {
+        return $this->hasOne(Branch::class, 'key', 'slug');
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        if (app()->getLocale() === 'ru' && filled($this->name_ru)) {
+            return $this->name_ru;
+        }
+
+        return $this->name;
+    }
+
+    public function getDisplayDescriptionAttribute(): ?string
+    {
+        if (app()->getLocale() === 'ru' && filled($this->description_ru)) {
+            return $this->description_ru;
+        }
+
+        return $this->description;
     }
 }

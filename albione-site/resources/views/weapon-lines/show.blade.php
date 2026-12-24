@@ -1,65 +1,50 @@
-@php($title = $line->name . ' — линия оружия')
+@php($title = $line->display_name . ' — ' . __('ui.weapons.line'))
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6">
-        <div class="flex items-start justify-between gap-4">
-            <div>
-                <p class="text-sm theme-muted">Weapon Line</p>
-                <h1 class="text-3xl font-bold">{{ $line->name }}</h1>
-                <p class="mt-2 theme-muted">{{ $line->description }}</p>
-            </div>
-            <a href="{{ route('weapon-lines.index') }}" class="text-sm theme-link">Back to lines</a>
-        </div>
-
-        <section class="rounded-lg border theme-panel p-5 space-y-4">
-            <header class="flex items-center justify-between">
-                <h2 class="text-xl font-semibold">Shared Skills (Q / W / Passive)</h2>
-                <span class="text-xs theme-muted">{{ $line->lineSkills->count() }} skills</span>
-            </header>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                @forelse($line->lineSkills as $skill)
-                    <article class="rounded border p-4 theme-card">
-                        <div class="flex items-center justify-between text-sm theme-muted">
-                            <span class="rounded px-2 py-0.5 text-xs font-semibold theme-tag">{{ $skill->slot }}</span>
-                            @if($skill->author_notes)
-                                <span class="text-xs theme-muted">Notes available</span>
-                            @endif
-                        </div>
-                        <h3 class="mt-2 text-lg font-semibold">{{ $skill->name }}</h3>
-                        <p class="text-sm theme-muted mt-1">{{ $skill->description }}</p>
-                        @if($skill->author_notes)
-                            <p class="mt-2 text-xs theme-muted">Author: {{ $skill->author_notes }}</p>
-                        @endif
-                    </article>
-                @empty
-                    <p class="text-sm theme-muted">No shared skills yet.</p>
-                @endforelse
-            </div>
-        </section>
-
-        <section class="rounded-lg border theme-panel p-5 space-y-4">
-            <header class="flex items-center justify-between">
-                <h2 class="text-xl font-semibold">Weapons in this line</h2>
-                <span class="text-xs theme-muted">{{ $line->weapons->count() }} weapons</span>
-            </header>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                @forelse($line->weapons as $weapon)
-                    <article class="rounded border p-4 theme-card">
-                        @if($weapon->weaponSkill)
-                            <div class="flex items-center gap-2 text-sm theme-muted">
-                                <span class="rounded px-2 py-0.5 text-xs font-semibold theme-tag">E: {{ $weapon->weaponSkill->name }}</span>
-                            </div>
-                        @endif
-                        <a href="{{ route('weapons.show', $weapon->slug) }}" class="block mt-2 text-lg font-semibold theme-link">
-                            {{ $weapon->name }}
-                        </a>
-                        <p class="text-sm theme-muted mt-1">{{ $weapon->description }}</p>
-                    </article>
-                @empty
-                    <p class="text-sm theme-muted">No weapons in this line yet.</p>
-                @endforelse
-            </div>
-        </section>
+<div class="section-header">
+    <div class="eyebrow">{{ __('ui.weapons.line') }}</div>
+    <h1>{{ $line->display_name }}</h1>
+    <p>{{ $line->display_description }}</p>
+    <div class="tags">
+        <a class="btn" href="{{ route('weapon-lines.index') }}">← {{ app()->getLocale() === 'ru' ? 'Вернуться к линиям' : 'Back to lines' }}</a>
     </div>
+</div>
+
+<section class="panel">
+    <div class="subtle-title">{{ app()->getLocale() === 'ru' ? 'Общие навыки' : 'Shared skills' }}</div>
+    <h2 style="margin-top:6px;">Q / W / E</h2>
+    <div class="card-grid" style="margin-top:12px;">
+        @foreach(['Q','W','E'] as $slot)
+            <article class="card">
+                <div class="meta">{{ $slot }}</div>
+                @forelse($skillGroups[$slot] as $skill)
+                    <div style="margin-top:8px;">
+                        <h3>{{ $skill->name }}</h3>
+                        <p style="margin-top:6px;">{{ $skill->description }}</p>
+                    </div>
+                @empty
+                    <p class="muted">{{ app()->getLocale() === 'ru' ? 'Нет навыков.' : 'No skills.' }}</p>
+                @endforelse
+            </article>
+        @endforeach
+    </div>
+</section>
+
+<section class="panel">
+    <div class="subtle-title">{{ app()->getLocale() === 'ru' ? 'Оружие в линии' : 'Weapons in this line' }}</div>
+    <h2 style="margin-top:6px;">{{ $line->weapons->count() }} {{ app()->getLocale() === 'ru' ? 'предметов' : 'items' }}</h2>
+    <div class="card-grid" style="margin-top:12px;">
+        @forelse($line->weapons as $weapon)
+            <article class="card">
+                <h3 style="margin-top:10px;">
+                    <a href="{{ route('weapons.show', $weapon->slug) }}" style="color:inherit; text-decoration:none;">{{ $weapon->display_name }}</a>
+                </h3>
+                <p style="margin-top:6px;">{{ $weapon->display_description }}</p>
+            </article>
+        @empty
+            <p class="muted">{{ app()->getLocale() === 'ru' ? 'В этой линии пока нет оружия.' : 'No weapons in this line yet.' }}</p>
+        @endforelse
+    </div>
+</section>
 @endsection

@@ -2,33 +2,50 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CatalogCache;
 use App\Models\Weapon;
 use App\Models\WeaponLine;
+use App\Services\WeaponSkillService;
 use Illuminate\Http\Request;
 
 class WeaponController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Weapon::with(['weaponLine', 'weaponSkill'])
-            ->whereHas('weaponLine', fn ($q) => $q->whereIn('name', WeaponLine::ALLOWED_NAMES));
+        $weaponLineId = $request->filled('weapon_line_id')
+            ? $request->integer('weapon_line_id')
+            : null;
 
-        if ($request->filled('weapon_line_id')) {
-            $query->where('weapon_line_id', $request->integer('weapon_line_id'));
-        }
+        $cacheKey = $weaponLineId
+            ? "weapons.index:line={$weaponLineId}"
+            : 'weapons.index:all';
 
-        $weapons = $query->orderBy('name')->get();
-        $weaponLines = WeaponLine::whereIn('name', WeaponLine::ALLOWED_NAMES)->orderBy('name')->get();
+        $data = CatalogCache::remember($cacheKey, 10, function () use ($weaponLineId) {
+            $query = Weapon::with(['weaponLine', 'branch.skills']);
 
-        return view('weapons.index', compact('weapons', 'weaponLines'));
+            if ($weaponLineId) {
+                $query->where('weapon_line_id', $weaponLineId);
+            }
+
+            return [
+                'weapons' => $query->orderBy('name')->get(),
+                'weaponLines' => WeaponLine::orderBy('name')->get(),
+            ];
+        });
+
+        return view('weapons.index', $data);
     }
 
-    public function show(string $slug)
+    public function show(string $slug, WeaponSkillService $weaponSkillService)
     {
-        $weapon = Weapon::where('slug', $slug)
-            ->whereHas('weaponLine', fn ($q) => $q->whereIn('name', WeaponLine::ALLOWED_NAMES))
-            ->firstOrFail();
+        $weapon = CatalogCache::remember("weapons.show:{$slug}", 10, function () use ($slug) {
+            return Weapon::with(['branch.skills', 'weaponLine', 'weaponSkill.media'])
+                ->where('slug', $slug)
+                ->firstOrFail();
+        });
 
-        return view('weapons.show', compact('weapon'));
+        $skillGroups = $weaponSkillService->getBranchSkillsForWeapon($weapon->id);
+
+        return view('weapons.show', compact('weapon', 'skillGroups'));
     }
 }

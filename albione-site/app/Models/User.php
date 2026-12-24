@@ -3,11 +3,11 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Models\EmailVerificationCode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
@@ -24,6 +24,7 @@ class User extends Authenticatable
         'username',
         'email',
         'password',
+        'is_admin',
     ];
 
     /**
@@ -46,11 +47,20 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
         ];
     }
 
-    public function verificationCodes(): HasMany
+    public function isAdmin(): bool
     {
-        return $this->hasMany(EmailVerificationCode::class);
+        return (bool) $this->is_admin;
     }
+
+    public static function supportsUsername(): bool
+    {
+        return Cache::rememberForever('users.supports_username', function () {
+            return Schema::hasColumn('users', 'username');
+        });
+    }
+
 }

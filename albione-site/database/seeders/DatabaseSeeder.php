@@ -3,9 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\ArmorSeeder;
+use Database\Seeders\BranchSkillPlaceholderSeeder;
 use Database\Seeders\WeaponSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
@@ -17,31 +20,72 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $supportsUsername = Schema::hasColumn('users', 'username');
-
-        // Avoid duplicate test user on repeated seeding
-        User::updateOrCreate(
-            ['email' => 'test@example.com'],
-            [
-                'name' => 'Test User',
-                'password' => 'password',
-                'email_verified_at' => now(),
-                'username' => $supportsUsername ? 'testuser' : null,
-            ]
-        );
-
-        User::updateOrCreate(
-            ['email' => 'admin@example.com'],
-            [
-                'name' => 'Admin',
-                'password' => 'admin',
-                'email_verified_at' => now(),
-                'username' => $supportsUsername ? 'admin' : null,
-            ]
-        );
+        app()->isProduction() ? $this->seedProductionAdmin() : $this->seedLocalAdmins();
 
         $this->call([
             WeaponSeeder::class,
+            BranchSkillPlaceholderSeeder::class,
+            ArmorSeeder::class,
         ]);
+    }
+
+    /**
+     * The repository is public, so production never gets the well-known local
+     * accounts: its only admin comes from ADMIN_EMAIL and ADMIN_PASSWORD.
+     */
+    private function seedProductionAdmin(): void
+    {
+        $email = config('app.admin.email');
+        $password = config('app.admin.password');
+
+        if (! $email || ! $password) {
+            $this->command?->warn('ADMIN_EMAIL / ADMIN_PASSWORD не заданы: администратор не создан.');
+
+            return;
+        }
+
+        User::firstOrCreate(['email' => $email], [
+            'name' => 'Admin',
+            'password' => Hash::make($password),
+            'is_admin' => true,
+        ])->forceFill(['is_admin' => true, 'email_verified_at' => now()])->save();
+    }
+
+    private function seedLocalAdmins(): void
+    {
+        $supportsUsername = Schema::hasColumn('users', 'username');
+
+        // Create baseline users without overwriting manually managed roles
+        $testUser = [
+            'name' => 'Test User',
+            'password' => Hash::make('password'),
+            'email_verified_at' => now(),
+            'is_admin' => true,
+        ];
+
+        $adminUser = [
+            'name' => 'Admin',
+            'password' => Hash::make('admin'),
+            'email_verified_at' => now(),
+            'is_admin' => true,
+        ];
+
+        $xaxalkaUser = [
+            'name' => 'xaxalka',
+            'password' => Hash::make('asddsa123321'),
+            'email_verified_at' => now(),
+            'is_admin' => true,
+        ];
+
+        if ($supportsUsername) {
+            $testUser['username'] = 'testuser';
+            $adminUser['username'] = 'admin';
+            $xaxalkaUser['username'] = 'xaxalka';
+        }
+
+        // Ensure baseline accounts keep their admin status even if they already exist
+        User::updateOrCreate(['email' => 'test@example.com'], $testUser);
+        User::updateOrCreate(['email' => 'admin@example.com'], $adminUser);
+        User::updateOrCreate(['email' => 'xaxalka@example.com'], $xaxalkaUser);
     }
 }

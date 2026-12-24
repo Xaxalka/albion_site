@@ -10,21 +10,22 @@ class Weapon extends Model
     use HasFactory;
 
     protected $fillable = [
+        'branch_id',
         'weapon_line_id',
         'name',
+        'name_ru',
         'slug',
         'description',
+        'description_ru',
         'author_notes',
         'image',
-        'tier',
+        'icon',
         'enchantment',
-        'item_power',
         'type',
     ];
 
     protected $casts = [
         'enchantment' => 'integer',
-        'item_power' => 'integer',
     ];
 
     public function weaponLine()
@@ -32,8 +33,31 @@ class Weapon extends Model
         return $this->belongsTo(WeaponLine::class);
     }
 
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
     public function weaponSkill()
     {
         return $this->hasOne(WeaponSkill::class);
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        if (app()->getLocale() === 'ru' && filled($this->name_ru)) {
+            return $this->name_ru;
+        }
+
+        return $this->name;
+    }
+
+    public function getDisplayDescriptionAttribute(): ?string
+    {
+        if (app()->getLocale() === 'ru' && filled($this->description_ru)) {
+            return $this->description_ru;
+        }
+
+        return $this->description;
     }
 }

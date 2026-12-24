@@ -31,17 +31,21 @@
                 @error('slug')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
             </div>
         </div>
-        <div class="grid md:grid-cols-2 gap-4">
-            <div>
-                <label class="block text-sm font-medium text-slate-700">Tier</label>
-                <input name="tier" value="{{ old('tier') }}" placeholder="T4, T5" class="mt-1 w-full rounded border-slate-300" required>
-                @error('tier')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
-            </div>
-        </div>
         <div>
             <label class="block text-sm font-medium text-slate-700">Image URL</label>
             <input name="image" value="{{ old('image') }}" placeholder="https://example.com/placeholder.png" class="mt-1 w-full rounded border-slate-300">
             @error('image')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+            @if(old('image'))
+                <div class="mt-3">
+                    <div class="text-xs text-slate-600 mb-1">Preview</div>
+                    <img src="{{ old('image') }}" alt="Preview" class="max-h-48 rounded border border-slate-200">
+                </div>
+            @endif
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-slate-700">Icon URL (список/превью)</label>
+            <input name="icon" value="{{ old('icon') }}" placeholder="https://example.com/icon.png" class="mt-1 w-full rounded border-slate-300">
+            @error('icon')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
         </div>
         <div>
             <label class="block text-sm font-medium text-slate-700">Author Notes</label>
