@@ -162,7 +162,7 @@
         return \Illuminate\Support\Str::title(trim($clean));
     };
 
-    $chanceLabel = function ($entry) {
+    $chanceLabel = function ($entry) use ($formatValue) {
         if ($entry->entry_type === 'Harvestable' && filled($entry->reference_name) && str_contains($entry->reference_name, 'SILVERCOINS')) {
             return '100%';
         }
@@ -175,11 +175,14 @@
             return '—';
         }
 
-        $rawChance = (float) $entry->chance;
-        $chance = $rawChance <= 1 ? $rawChance * 100 : $rawChance;
-        $decimals = $chance >= 10 ? 0 : ($chance >= 1 ? 1 : 2);
+        $chance = (float) $entry->chance;
 
-        return rtrim(rtrim(number_format($chance, $decimals, '.', ''), '0'), '.').'%';
+        // Above 1 the value is not a probability but how many times the list is rolled on average
+        if ($chance > 1) {
+            return __('ui.mobs.chance_average', ['count' => $formatValue(round($chance, $chance < 10 ? 1 : 0))]);
+        }
+
+        return $chance < 0.0001 ? __('ui.mobs.chance_tiny') : $formatValue(round($chance * 100, 2)).'%';
     };
 
     $lootSummary = function ($entry) use ($humanizeDropName): ?string {

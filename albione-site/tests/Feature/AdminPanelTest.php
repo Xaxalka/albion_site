@@ -147,3 +147,11 @@ test('a filled placeholder skill appears on the site', function () {
 
     $this->get("/weapon-lines/{$line}")->assertSee('New Shiny Skill');
 });
+
+test('russian texts can be edited', function () {
+    asAdmin($this)->put("/admin/{$this->key}/armor/{$this->armor->id}", [
+        'name' => 'Robe', 'name_ru' => 'Новая мантия', 'material' => 'cloth', 'slot' => 'chest', 'slug' => 'robe',
+    ])->assertSessionHasNoErrors();
+
+    $this->withSession(['locale' => 'ru'])->get('/armor/robe')->assertSee('Новая мантия');
+});

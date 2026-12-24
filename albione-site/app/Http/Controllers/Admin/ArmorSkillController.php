@@ -33,6 +33,8 @@ class ArmorSkillController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'name_ru' => ['nullable', 'string', 'max:255'],
+            'description_ru' => ['nullable', 'string'],
             'author_notes' => ['nullable', 'string'],
         ]);
 
@@ -49,6 +51,8 @@ class ArmorSkillController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'name_ru' => ['nullable', 'string', 'max:255'],
+            'description_ru' => ['nullable', 'string'],
             'author_notes' => ['nullable', 'string'],
         ]);
 

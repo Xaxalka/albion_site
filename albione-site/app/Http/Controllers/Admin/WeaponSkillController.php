@@ -26,6 +26,8 @@ class WeaponSkillController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'name_ru' => ['nullable', 'string', 'max:255'],
+            'description_ru' => ['nullable', 'string'],
             'author_notes' => ['nullable', 'string'],
             'media_upload' => ['nullable', 'file', 'mimes:png,jpg,jpeg,gif', 'max:5120'],
             'media_url' => ['nullable', 'url:http,https', 'max:2048', function ($attribute, $value, $fail) {

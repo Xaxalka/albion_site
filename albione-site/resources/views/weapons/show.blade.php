@@ -4,7 +4,7 @@
     $weaponSkill = $weapon->weaponSkill;
     $media = $weaponSkill?->media;
     $preferredMedia = $media?->firstWhere('type', 'gif') ?? $media?->firstWhere('type', 'image') ?? $media?->first();
-    $shared = collect(['Q' => $skillGroups['qSkills'], 'W' => $skillGroups['wSkills']] + ($weaponSkill ? [] : ['E' => $skillGroups['eSkills']]))
+    $shared = collect(['Q' => $skillGroups['qSkills'], 'W' => $skillGroups['wSkills'], 'E' => $weaponSkill ? collect() : $skillGroups['eSkills'], 'P' => $skillGroups['passives']])
         ->map(fn ($skills) => $skills->reject->is_placeholder);
 @endphp
 
@@ -27,16 +27,18 @@
     @if(! $weaponSkill && $shared->flatten()->isEmpty())
         <p class="muted">{{ __('ui.weapons.no_skills') }}</p>
     @else
-        <div>
-            @foreach($shared as $slot => $skills)
-                @foreach($skills as $skill)
-                    <x-skill :key="$slot" :name="$skill->name" :description="$skill->description" :icon="$skill->icon" />
-                @endforeach
-            @endforeach
-            @if($weaponSkill)
-                <x-skill key="E" :name="$weaponSkill->name" :description="$weaponSkill->description" :media="$preferredMedia" :notes="$weaponSkill->author_notes" />
+        <p class="muted">{{ __('ui.skills.hint') }}</p>
+        @foreach($shared as $slot => $skills)
+            @if($slot === 'E' && $weaponSkill)
+                <x-skill-group key="E" :title="__('ui.skills.groups.E')">
+                    <x-skill :skill="$weaponSkill" :media="$preferredMedia" open />
+                </x-skill-group>
+            @elseif($skills->isNotEmpty())
+                <x-skill-group :key="$slot === 'P' ? null : $slot" :title="__('ui.skills.groups.'.$slot)">
+                    @foreach($skills as $skill)<x-skill :skill="$skill" />@endforeach
+                </x-skill-group>
             @endif
-        </div>
+        @endforeach
     @endif
 </section>
 

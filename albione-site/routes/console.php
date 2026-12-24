@@ -1,7 +1,9 @@
 <?php
 
 use App\Services\AlbionMobImporter;
+use App\Models\Skill;
 use App\Services\OpenAlbionGearImporter;
+use App\Services\SkillImporter;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
@@ -38,6 +40,20 @@ Artisan::command('albion:import-gear {--tier= : Import only the specified item t
         ['branches deleted', $summary['deleted_branches']],
     ]);
 })->purpose('Import Albion gear data from OpenAlbion into local tables');
+
+Artisan::command('albion:import-skills {--if-empty : Do nothing when the skills are already imported}', function (SkillImporter $importer) {
+    if ($this->option('if-empty') && Skill::whereNotNull('identifier')->exists()) {
+        return;
+    }
+
+    $summary = $importer->import();
+
+    $this->table(['Metric', 'Count'], [
+        ['Q, W and passive skills of lines', $summary['line_skills']],
+        ['E skills of weapons', $summary['weapon_skills']],
+        ['armor skills', $summary['armor_skills']],
+    ]);
+})->purpose('Fill weapon and armor skills from database/data/skills.json');
 
 Artisan::command('albion:import-mobs {--tier= : Import only the specified mob tier, for example 6} {--dry-run : Validate import without committing changes}', function (AlbionMobImporter $importer) {
     try {

@@ -81,3 +81,12 @@ test('a mob page opens with stats, abilities and loot', function () {
 
     $this->get("/mobs/{$mob->slug}")->assertOk()->assertSee('1200')->assertSee('Bite')->assertSee('Forest Hide');
 });
+
+test('loot chances above one are shown as an average', function () {
+    makeMobs(1);
+    $loot = Mob::firstOrFail()->lootEntries();
+    $loot->create(['entry_type' => 'LootListReference', 'reference_name' => 'T8_ESSENCE_LOOT', 'chance' => 5.0123]);
+    $loot->create(['entry_type' => 'LootListReference', 'reference_name' => 'T8_RUNE', 'chance' => 0.046]);
+
+    $this->get('/mobs/mob-001')->assertOk()->assertSee('×5 on average')->assertSee('4.6%')->assertDontSee('501%');
+});
