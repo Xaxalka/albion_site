@@ -95,3 +95,17 @@ test('a share of energy is shown as a percentage', function () {
     expect((new App\Models\Skill(['energy' => 0.06]))->castingStats())->toBe(['energy' => '6%']);
     expect((new App\Models\Skill(['energy' => 1.6]))->castingStats())->toBe(['energy' => '1.6']);
 });
+
+test('a recording in the gifs folder is found by either name', function () {
+    $folder = sys_get_temp_dir().'/gifs-'.uniqid();
+    mkdir($folder);
+    foreach (['Силовое поле.gif', 'mend_wounds.MP4', 'README.txt'] as $file) {
+        touch("{$folder}/{$file}");
+    }
+    $find = fn (string $en, string $ru) => App\Support\OwnPreview::find(new App\Models\Skill(['name' => $en, 'name_ru' => $ru]), $folder);
+
+    expect($find('Force Field', 'Силовое поле')['video'])->toBeFalse();
+    expect($find('Mend Wounds', 'Исцеление ран'))->toMatchArray(['video' => true, 'url' => asset('gifs/mend_wounds.MP4')]);
+    expect($find('Purge', 'Чистка'))->toBeNull();
+    Illuminate\Support\Facades\File::deleteDirectory($folder);
+});

@@ -1,5 +1,11 @@
-@props(['scene', 'name', 'wiki' => null])
-<figure class="scene" data-scene="{{ json_encode($scene) }}" data-play="{{ __('ui.scene.play', ['name' => $name]) }}" data-pause="{{ __('ui.scene.pause', ['name' => $name]) }}" @if($wiki) data-gifs="{{ json_encode(\App\Support\WikiPreview::candidates($wiki)) }}" data-name="{{ $name }}" @endif>
+@props(['scene', 'name', 'wiki' => null, 'own' => null])
+@php($wiki = $own ? null : $wiki)
+<figure class="scene @if($own) has-gif @endif" data-scene="{{ json_encode($scene) }}" data-play="{{ __('ui.scene.play', ['name' => $name]) }}" data-pause="{{ __('ui.scene.pause', ['name' => $name]) }}" @if($wiki) data-gifs="{{ json_encode(\App\Support\WikiPreview::candidates($wiki)) }}" data-name="{{ $name }}" @endif>
+    @if($own && $own['video'])
+        <video class="scene__gif" src="{{ $own['url'] }}" aria-label="{{ $name }}" autoplay muted loop playsinline controls></video>
+    @elseif($own)
+        <img class="scene__gif" src="{{ $own['url'] }}" alt="{{ $name }}" loading="lazy">
+    @endif
     <button type="button" class="scene__stage" aria-label="{{ __('ui.scene.pause', ['name' => $name]) }}">
         <canvas></canvas>
         <span class="scene__play"><x-icon name="play" /></span>

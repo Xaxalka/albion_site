@@ -22,7 +22,7 @@
         <p class="prose">{{ $skill->display_description ?: __('ui.weapons.description_missing') }}</p>
         @if($skill->author_notes)<p class="prose muted">{{ __('ui.weapons.author_notes') }}: {{ $skill->author_notes }}</p>@endif
         @if($media)<div class="skill__media"><x-media :media="$media" :name="$skill->display_name" /></div>@endif
-        @if($scene = \App\Support\SkillScenes::find($skill->identifier))<x-skill-scene :scene="$scene" :name="$skill->display_name" :wiki="$media ? null : $skill->name" />
+        @if($scene = \App\Support\SkillScenes::find($skill->identifier))<x-skill-scene :scene="$scene" :name="$skill->display_name" :wiki="$media ? null : $skill->name" :own="$media ? null : \App\Support\OwnPreview::find($skill)" />
         @endif
     </div>
 </details>
